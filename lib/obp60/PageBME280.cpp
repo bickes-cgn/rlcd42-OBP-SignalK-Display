@@ -1,0 +1,193 @@
+#if defined BOARD_OBP60S3 || defined BOARD_OBP40S3
+
+#include "Pagedata.h"
+#include "OBP60Extensions.h"
+
+class PageBME280 : public Page
+{
+    static constexpr int8_t LEFT = 0;
+    static constexpr int8_t CENTER = 1;
+    static constexpr int8_t RIGHT = 2;
+
+    public:
+    PageBME280(CommonData &common){
+        commonData = &common;
+        common.logger->logDebug(GwLog::LOG,"Instantiate PageBME280");
+    }
+
+    virtual int handleKey(int key){
+        // Code for keylock
+        if(key == 11){
+            commonData->keylock = !commonData->keylock;
+            return 0;                   // Commit the key
+        }
+        return key;
+    }
+
+    int displayPage(PageData &pageData){
+        GwConfigHandler *config = commonData->config;
+        GwLog *logger = commonData->logger;
+
+        double value1 = 0;
+        double value2 = 0;
+        double value3 = 0;
+        String svalue1 = "";
+        String svalue2 = "";
+        String svalue3 = "";
+
+        // Get config data
+        String tempformat = config->getString(config->tempFormat);
+        bool simulation = config->getBool(config->useSimuData);
+        String flashLED = config->getString(config->flashLED);
+        String backlightMode = config->getString(config->backlight);
+        String useenvsensor = config->getString(config->useEnvSensor);
+        bool smallDecimals = config->getBool(config->smallDecimals);
+        
+        // Get sensor values #1
+        String name1 = "Temp";                          // Value name
+        name1 = name1.substring(0, 6);                  // String length limit for value name
+        if(simulation == false){
+            value1 = commonData->data.airTemperature;    // Value as double in SI unit
+        }
+        else{
+            value1 = 23.0 + float(random(0, 10)) / 10.0;
+        }
+        // Display data when sensor activated
+        if((useenvsensor == "BME280") or (useenvsensor == "BMP280") or (useenvsensor == "BMP180")){
+            svalue1 = String(value1, 1);                // Formatted value as string including unit conversion and switching decimal places
+        }
+        else{
+            svalue1 = "---";
+        }
+        String unit1 = "Deg C";                         // Unit of value
+
+        // Get sensor values #2
+        String name2 = "Humid";                         // Value name
+        name2 = name2.substring(0, 6);                  // String length limit for value name
+        if(simulation == false){
+            value2 = commonData->data.airHumidity;       // Value as double in SI unit
+        }
+        else{
+            value2 = 43 + float(random(0, 4));
+        }
+        // Display data when sensor activated
+        if(useenvsensor == "BME280"){
+            svalue2 = String(value2, 0);                // Formatted value as string including unit conversion and switching decimal places
+        }
+        else{
+            svalue2 = "---";
+        }
+        String unit2 = "%";                             // Unit of value
+
+        // Get sensor values #3
+        String name3 = "Press";                         // Value name
+        name3 = name3.substring(0, 6);                  // String length limit for value name
+         if(simulation == false){
+            value3 = commonData->data.airPressure;       // Value as double in SI unit
+        }
+        else{
+            value3 = 1006 + float(random(0, 5));
+        }
+        // Display data when sensor activated
+        if((useenvsensor == "BME280") or (useenvsensor == "BMP280") or (useenvsensor == "BMP180")){
+            svalue3 = String(value3 / 100, 1);          // Formatted value as string including unit conversion and switching decimal places
+        }
+        else{
+            svalue3 = "---";
+        }
+        String unit3 = "hPa";                          // Unit of value
+
+        // Optical warning by limit violation (unused)
+        if(String(flashLED) == "Limit Violation"){
+            setBlinkingLED(false);
+            setFlashLED(false); 
+        }
+
+        // Logging boat values
+        LOG_DEBUG(GwLog::LOG,"Drawing at PageBME280, %s: %f, %s: %f, %s: %f", name1.c_str(), value1, name2.c_str(), value2, name3.c_str(), value3);
+
+        // Draw page
+        //***********************************************************
+
+        // Set display in partial refresh mode
+        displaySetPartialWindow(0, 0, getdisplay().width(), getdisplay().height()); // Set partial update
+
+        getdisplay().setTextColor(commonData->fgcolor);
+
+        // ############### Value 1 ################
+
+        // Show name
+        getdisplay().setFont(&Ubuntu_Bold20pt8b);
+        getdisplay().setCursor(20, 55);
+        getdisplay().print(name1);                           // Page name
+
+        // Show unit
+        getdisplay().setFont(&Ubuntu_Bold12pt8b);
+        getdisplay().setCursor(20, 90);
+        getdisplay().print(unit1);                           // Unit
+
+        // Show bus data
+        printBoatValue(svalue1, 380, 90, RIGHT, 30, smallDecimals);  // Real value as formated string
+
+        // ############### Horizontal Line ################
+
+        // Horizontal line 3 pix
+        getdisplay().fillRect(0, 105, 400, 3, commonData->fgcolor);
+
+        // ############### Value 2 ################
+
+        // Show name
+        getdisplay().setFont(&Ubuntu_Bold20pt8b);
+        getdisplay().setCursor(20, 145);
+        getdisplay().print(name2);                           // Page name
+
+        // Show unit
+        getdisplay().setFont(&Ubuntu_Bold12pt8b);
+        getdisplay().setCursor(20, 180);
+        getdisplay().print(unit2);                           // Unit
+
+        // Show bus data
+        printBoatValue(svalue2, 380, 180, RIGHT, 30, smallDecimals); // Real value as formated string
+
+        // ############### Horizontal Line ################
+
+        // Horizontal line 3 pix
+        getdisplay().fillRect(0, 195, 400, 3, commonData->fgcolor);
+
+        // ############### Value 3 ################
+
+        // Show name
+        getdisplay().setFont(&Ubuntu_Bold20pt8b);
+        getdisplay().setCursor(20, 235);
+        getdisplay().print(name3);                           // Page name
+
+        // Show unit
+        getdisplay().setFont(&Ubuntu_Bold12pt8b);
+        getdisplay().setCursor(20, 270);
+        getdisplay().print(unit3);                           // Unit
+
+        // Show bus data
+        printBoatValue(svalue3, 380, 270, RIGHT, 30, smallDecimals); // Real value as formated string
+
+        return PAGE_UPDATE;
+    };
+};
+
+static Page *createPage(CommonData &common){
+    return new PageBME280(common);
+}/**
+ * with the code below we make this page known to the PageTask
+ * we give it a type (name) that can be selected in the config
+ * we define which function is to be called
+ * and we provide the number of user parameters we expect
+ * this will be number of BoatValue pointers in pageData.values
+ */
+PageDescription registerPageBME280(
+    "BME280",  // Page name
+    createPage,     // Action
+    0,              // Number of bus values depends on selection in Web configuration
+    {},             // Names of bus values undepends on selection in Web configuration (refer GwBoatData.h)
+    true            // Show display header on/off
+);
+
+#endif

@@ -1,0 +1,253 @@
+// generated from web/index.html by tools/embed_html.py - do not edit
+#pragma once
+#include <Arduino.h>
+static const char INDEX_HTML[] PROGMEM = R"HTML(<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RLCD42 Signal K</title>
+<style>
+:root{--bg:#f3f4f2;--card:#fff;--ink:#1c2321;--mute:#66706c;--line:#d5d9d6;--acc:#0b6e69;--warn:#a33a1f}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header h1{font-size:17px;margin:0;flex:1}
+.chip{font-size:12px;padding:2px 8px;border-radius:10px;background:#55605c}
+.chip.ok{background:#1f8a5b}.chip.bad{background:var(--warn)}
+nav{display:flex;background:#2c3532;overflow-x:auto}
+nav button{flex:1;background:none;border:0;color:#cfd6d3;padding:10px 12px;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:#fff;border-color:#6fd3c7}
+main{padding:12px;max-width:900px;margin:auto}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>label{min-width:150px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+input,select{font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);max-width:100%}
+input[type=text],input[type=password],input[type=number]{width:100%}
+.row input,.row select{flex:1;min-width:140px}
+button{font:inherit;padding:7px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.sm{padding:4px 9px}
+button.warn{color:var(--warn)}
+.num{display:inline-block;min-width:26px;text-align:center;font-weight:700;background:var(--ink);color:#fff;border-radius:5px;padding:2px 4px}
+.mute{color:var(--mute);font-size:13px}
+#screen{width:100%;max-width:400px;image-rendering:pixelated;border:1px solid var(--ink);display:block;background:#fff}
+#keys{display:grid;grid-template-columns:repeat(6,1fr);max-width:400px;gap:2px;margin:4px 0}
+#keys button{padding:4px 0;font-size:12px;min-height:28px}
+#keys button.sel{background:var(--ink);color:#fff}
+table{border-collapse:collapse;width:100%}
+td,th{padding:4px;text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--mute);font-weight:600}
+td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;gap:8px;align-items:center;border-top:1px solid var(--line)}
+#msg{font-size:13px}
+.tw{overflow-x:auto}
+@media(max-width:560px){.row>label{min-width:100%}}
+</style>
+</head>
+<body>
+<header><h1>RLCD42 Signal K</h1><span id="cWifi" class="chip">WLAN</span><span id="cSk" class="chip">Signal K</span><span id="cVer" class="chip"></span></header>
+<nav id="tabs">
+<button data-t="pages" class="on">Seiten</button><button data-t="values">Werte</button><button data-t="settings">Einstellungen</button><button data-t="net">Netzwerk</button><button data-t="system">System</button>
+</nav>
+<main>
+<section id="pages" class="on">
+  <div class="card">
+    <img id="screen" alt="Display">
+    <div id="keys"></div>
+    <div class="row">
+      <button class="sm" onclick="btn('boot',0)">&#9664; BOOT</button>
+      <button class="sm" onclick="btn('key',0)">KEY &#9654;</button>
+      <button class="sm" onclick="btn('key',1)">KEY lang</button>
+      <button class="sm" onclick="btn('boot',1)">BOOT lang</button>
+    </div>
+    <div class="mute">Kurz: Seite vor/zur&uuml;ck. KEY lang: Funktionstasten der Seite w&auml;hlen (BOOT = n&auml;chste, KEY = ausl&ouml;sen). BOOT lang: Systemseite.</div>
+  </div>
+  <div id="pageList"></div>
+  <button onclick="addPage()">+ Seite hinzuf&uuml;gen</button>
+</section>
+<section id="values">
+  <div class="card">
+    <div class="mute">Jeder Wert verbindet einen Kurznamen mit einem Signal-K-Pfad. Mehrere Pfade mit <b>|</b> trennen (der erste mit Daten gewinnt), Teilwerte eines Objekts mit <b>#</b> (z.&nbsp;B. navigation.position#latitude). Namen mit Pr&auml;fix <b>xdr</b> k&ouml;nnen als Verlaufsdiagramm gezeigt werden; das Pr&auml;fix wird auf dem Display weggelassen.</div>
+    <div class="row" style="margin-top:8px"><button onclick="loadPaths()">Pfade vom Signal-K-Server laden</button><span id="pathMsg" class="mute"></span></div>
+  </div>
+  <div class="card tw"><table id="valTable"></table></div>
+  <button onclick="addValue()">+ Wert hinzuf&uuml;gen</button>
+  <datalist id="paths"></datalist>
+</section>
+<section id="settings">
+  <div class="card"><b>Anzeige und Einheiten</b><div id="setList"></div></div>
+  <div class="card"><b>Daten f&uuml;r Batterie-, Solar-, Generator- und Wetterseiten</b>
+    <div class="mute">Signal-K-Pfade der Messwerte, die das OBP60 von eigenen Sensoren liest.</div><div id="sensList"></div></div>
+</section>
+<section id="net">
+  <div class="card"><b>WLAN</b><div id="wifiList"></div>
+    <div class="mute">Ohne Verbindung zum Bord-WLAN &ouml;ffnet das Ger&auml;t ein eigenes WLAN (Name = Ger&auml;tename) unter http://192.168.4.1</div></div>
+  <div class="card"><b>Signal-K-Server</b><div id="skList"></div>
+    <div class="mute">Adresse leer lassen: der Server wird per mDNS gesucht.</div></div>
+</section>
+<section id="system">
+  <div class="card"><b>Status</b><div id="statusBox" class="mute"></div></div>
+  <div class="card"><b>Konfiguration sichern</b>
+    <div class="row" style="margin-top:8px"><button onclick="exportCfg()">Exportieren</button><input type="file" id="impFile" accept=".json" onchange="importCfg(this)"></div></div>
+  <div class="card"><b>Firmware-Update</b>
+    <form method="POST" action="/update" enctype="multipart/form-data" class="row" style="margin-top:8px"><input type="file" name="firmware" accept=".bin" required><button>Hochladen</button></form></div>
+  <div class="card row"><button onclick="post('/api/restart').then(()=>say('Neustart ...'))">Neustart</button>
+    <button class="warn" onclick="if(confirm('Alle Einstellungen löschen?'))post('/api/factory').then(()=>say('Zurückgesetzt, Neustart ...'))">Werkseinstellungen</button></div>
+</section>
+<div class="bar"><button class="pri" onclick="save()">Speichern &amp; Neustart</button><span id="msg"></span></div>
+</main>
+<script>
+"use strict";
+var cfg=null,meta=null,state=null,dirty=false;
+var FORMATS=[["formatKnots","Geschwindigkeit (m/s)"],["formatCourse","Kurs/Richtung 0-360 (rad)"],["formatWind","Winkel (rad)"],["formatDepth","Tiefe/Länge (m)"],["mtr2nm","Distanz (m)"],["kelvinToC","Temperatur (K)"],["formatXte","Kursabweichung (m)"],["formatRot","Drehrate (rad/s)"],["formatDop","DOP"],["formatLatitude","Breite"],["formatLongitude","Länge"],["formatDate","Datum"],["formatTime","Uhrzeit"],["formatFixed0","Zahl ohne Nachkomma"],["formatXdr:U:V","Spannung (V)"],["formatXdr:I:A","Strom (A)"],["formatXdr:C:K","Temperatur (K) → °C"],["formatXdr:P:P","Druck (Pa) → hPa"],["formatXdr:H:P","Feuchte (%)"],["formatXdr:V:P","Füllstand (%)"],["formatXdr:V:M","Volumen (l)"],["formatXdr:R:I","Durchfluss (l/min)"],["formatXdr:A:D","Winkel (rad) → Grad"],["formatXdr:T:R","Drehzahl (1/min)"],["formatXdr:G:","Zahl (allgemein)"]];
+var SETTINGS=[
+ {k:"timeZone",l:"Zeitzone (Stunden zu UTC, Sommerzeit: 2)",n:0.5},
+ {k:"speedFormat",l:"Geschwindigkeit",o:["kn","km/h","m/s"]},
+ {k:"windspeedFormat",l:"Windgeschwindigkeit",o:["kn","km/h","m/s","bft"]},
+ {k:"lengthFormat",l:"Tiefe",o:["m","ft"]},
+ {k:"distanceFormat",l:"Distanz",o:["nm","km","m"]},
+ {k:"tempFormat",l:"Temperatur",o:["C","F","K"]},
+ {k:"dateFormat",l:"Datumsformat",o:["DE","GB","US","ISO"]},
+ {k:"valueprecision",l:"Nachkommastellen",o:["1","2"]},
+ {k:"smallDecimals",l:"Nachkommastellen kleiner darstellen",b:1},
+ {k:"holdvalues",l:"Letzten Wert halten",b:1},
+ {k:"statusLine",l:"Kopfzeile anzeigen",b:1},
+ {k:"displaycolor",l:"Darstellung",o:["Normal","Inverse"]},
+ {k:"displayRotate",l:"Display um 180° drehen",b:1},
+ {k:"calcTrueWnds",l:"Wahren Wind berechnen, wenn er fehlt",b:1},
+ {k:"smoothCharts",l:"Diagramme glätten",b:1},
+ {k:"useSimuData",l:"Simulationsdaten anzeigen",b:1},
+ {k:"batteryVoltage",l:"Bordnetz",o:["12V","24V"]},
+ {k:"batteryType",l:"Batterietyp",o:["Pb","Gel","AGM","LiFePo4"]},
+ {k:"batteryCapacity",l:"Batteriekapazität (Ah)",n:1},
+ {k:"batCurrentInvert",l:"Batteriestrom umkehren (Signal K: Entladen negativ)",b:1},
+ {k:"solarPower",l:"Solarleistung (W)",n:1},
+ {k:"genPower",l:"Generatorleistung (W)",n:1},
+ {k:"rollLimit",l:"Krängungsgrenze (Grad)",n:1},
+ {k:"rollOffset",l:"Krängung Offset (Grad)",n:0.1},
+ {k:"pitchOffset",l:"Trimm Offset (Grad)",n:0.1},
+ {k:"homeLAT",l:"Heimathafen Breite (Grad, für Sonnenzeiten ohne GPS)",n:0.00001},
+ {k:"homeLON",l:"Heimathafen Länge (Grad)",n:0.00001}];
+var SENSORS=[["batteryVoltage","Batterie Spannung"],["batteryCurrent","Batterie Strom"],["solarVoltage","Solar Spannung"],["solarCurrent","Solar Strom"],["generatorVoltage","Generator Spannung"],["generatorCurrent","Generator Strom"],["airTemperature","Lufttemperatur"],["airPressure","Luftdruck"],["airHumidity","Luftfeuchte"],["rotationAngle","Kielwinkel (KeelPosition)"]];
+var FLUIDS=["Diesel","Wasser","Grauwasser","Lebendwasser","Öl","Schwarzwasser","Benzin"];
+function $(id){return document.getElementById(id)}
+function el(tag,attrs,kids){var e=document.createElement(tag);for(var a in attrs||{}){if(a=="text")e.textContent=attrs[a];else if(a.slice(0,2)=="on")e[a]=attrs[a];else if(a=="cls")e.className=attrs[a];else e.setAttribute(a,attrs[a])}(kids||[]).forEach(function(k){e.appendChild(k)});return e}
+function say(t,bad){$("msg").textContent=t;$("msg").style.color=bad?"var(--warn)":"var(--mute)"}
+function touch(){dirty=true;say("Ungespeicherte Änderungen")}
+function get(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function post(u,body){return fetch(u,{method:"POST",headers:body?{"Content-Type":"application/json"}:{},body:body||""}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error(t||r.status)});return r.text()})}
+function pageMeta(type){for(var i=0;i<meta.pages.length;i++)if(meta.pages[i].name==type)return meta.pages[i];return null}
+function shortName(n){return n.indexOf("xdr")==0?n.slice(3):n}
+function sel(options,value,onchange){var s=el("select",{onchange:function(){onchange(s.value)}});var found=false;options.forEach(function(o){var v=Array.isArray(o)?o[0]:o,t=Array.isArray(o)?o[1]:o;var op=el("option",{value:v,text:t});if(v==value){op.selected=true;found=true}s.appendChild(op)});if(!found&&value!==undefined&&value!==null){var op=el("option",{value:value,text:value+" (?)"});op.selected=true;s.appendChild(op)}return s}
+
+// ---- Seiten ----
+function renderPages(){
+ var box=$("pageList");box.innerHTML="";
+ var names=[["","(leer)"]].concat(cfg.values.map(function(v){return [v.name,shortName(v.name)]}));
+ var types=meta.pages.map(function(p){return p.name});
+ cfg.pages.forEach(function(p,i){
+  var m=pageMeta(p.type)||{values:0,fixed:[]};
+  p.values=p.values||[];
+  while(p.values.length<m.values)p.values.push("");
+  var head=el("div",{cls:"row"},[
+   el("span",{cls:"num",text:String(i+1)}),
+   sel(types,p.type,function(v){p.type=v;p.values=(p.values||[]).slice(0,(pageMeta(v)||{values:0}).values);if(v!="Fluid")delete p.options;touch();renderPages()}),
+   el("button",{cls:"sm",text:"↑",title:"nach oben",onclick:function(){move(i,-1)}}),
+   el("button",{cls:"sm",text:"↓",title:"nach unten",onclick:function(){move(i,1)}}),
+   el("button",{cls:"sm",text:"Zeigen",onclick:function(){post("/api/page?n="+i).then(refresh)}}),
+   el("button",{cls:"sm warn",text:"✕",title:"löschen",onclick:function(){if(cfg.pages.length>1){cfg.pages.splice(i,1);touch();renderPages()}}})]);
+  var card=el("div",{cls:"card"},[head]);
+  if(m.values>0){var g=el("div",{cls:"grid"});
+   for(var s=0;s<m.values;s++)(function(s){g.appendChild(sel(names,p.values[s],function(v){p.values[s]=v;touch()}))})(s);
+   card.appendChild(g)}
+  if(p.type=="Fluid"){p.options=p.options||{fluid:"0"};
+   card.appendChild(el("div",{cls:"row",style:"margin-top:8px"},[el("label",{text:"Tankinhalt"}),sel(FLUIDS.map(function(f,n){return [String(n),f]}),p.options.fluid,function(v){p.options.fluid=v;touch()})]))}
+  if(m.fixed&&m.fixed.length)card.appendChild(el("div",{cls:"mute",style:"margin-top:6px",text:"Feste Werte dieser Seite: "+m.fixed.join(", ")}));
+  box.appendChild(card)});
+}
+function move(i,d){var j=i+d;if(j<0||j>=cfg.pages.length)return;var t=cfg.pages[i];cfg.pages[i]=cfg.pages[j];cfg.pages[j]=t;touch();renderPages()}
+function addPage(){if(cfg.pages.length>=meta.maxPages){say("Maximal "+meta.maxPages+" Seiten",1);return}cfg.pages.push({type:"OneValue",values:["SOG"]});touch();renderPages()}
+
+// ---- Werte ----
+function renderValues(){
+ var t=$("valTable");t.innerHTML="";
+ t.appendChild(el("tr",{},[el("th",{text:"Name"}),el("th",{text:"Signal-K-Pfad"}),el("th",{text:"Format"}),el("th",{text:"Faktor"}),el("th",{text:"Aktuell"}),el("th",{})]));
+ cfg.values.forEach(function(v,i){
+  var name=el("input",{type:"text",value:v.name,size:8,style:"min-width:80px",onchange:function(){var old=v.name;v.name=name.value.trim();cfg.pages.forEach(function(p){(p.values||[]).forEach(function(x,k){if(x==old)p.values[k]=v.name})});touch();renderPages()}});
+  var path=el("input",{type:"text",value:v.path,list:"paths",style:"min-width:230px",onchange:function(){v.path=path.value.trim();touch()}});
+  var scale=el("input",{type:"number",value:v.scale,step:"any",style:"width:80px",onchange:function(){v.scale=parseFloat(scale.value)||1;touch()}});
+  t.appendChild(el("tr",{},[el("td",{},[name]),el("td",{},[path]),el("td",{},[sel(FORMATS,v.format,function(f){v.format=f;touch()})]),el("td",{},[scale]),
+   el("td",{cls:"live","data-live":v.name,text:""}),
+   el("td",{},[el("button",{cls:"sm warn",text:"✕",onclick:function(){cfg.values.splice(i,1);touch();renderValues();renderPages()}})])]))});
+ showLive();
+}
+function addValue(){cfg.values.push({name:"xdrNeu"+cfg.values.length,path:"",format:"formatXdr:G:",scale:1});touch();renderValues();renderPages()}
+function showLive(){if(!state)return;var map={};state.values.forEach(function(v){map[v.name]=v});
+ document.querySelectorAll("[data-live]").forEach(function(td){var v=map[td.getAttribute("data-live")];td.textContent=!v?"":(v.valid?v.text+" "+(v.unit||""):"---")})}
+function loadPaths(){
+ var host=cfg.signalk.host||(state&&state.sk.server?state.sk.server.split(":")[0]:"");var port=cfg.signalk.host?cfg.signalk.port:(state&&state.sk.server?state.sk.server.split(":")[1]:3000);
+ if(!host){$("pathMsg").textContent="Server noch nicht bekannt";return}
+ $("pathMsg").textContent="lade ...";
+ fetch("http://"+host+":"+port+"/signalk/v1/api/vessels/self").then(function(r){return r.json()}).then(function(tree){
+  var list=[];(function walk(o,p){if(o===null||typeof o!="object")return;if("value" in o&&p){var v=o.value;if(v!==null&&typeof v=="object"&&!Array.isArray(v)){Object.keys(v).forEach(function(k){if(typeof v[k]=="number")list.push(p+"#"+k)})}else list.push(p);return}Object.keys(o).forEach(function(k){if(k!="meta"&&k!="$source"&&k!="timestamp")walk(o[k],p?p+"."+k:k)})})(tree,"");
+  var dl=$("paths");dl.innerHTML="";list.sort().forEach(function(p){dl.appendChild(el("option",{value:p}))});
+  $("pathMsg").textContent=list.length+" Pfade gefunden - im Pfadfeld tippen, um sie auszuwählen";
+ }).catch(function(e){$("pathMsg").textContent="Nicht erreichbar ("+e.message+")"})
+}
+
+// ---- Einstellungen / Netzwerk ----
+function field(obj,key,label,kind,opt){
+ var input;
+ if(kind=="bool"){input=el("input",{type:"checkbox",onchange:function(){obj[key]=input.checked?"true":"false";touch()}});input.checked=String(obj[key])=="true";input.style.flex="0 0 auto";input.style.minWidth="0"}
+ else if(kind=="list"){input=sel(opt,obj[key],function(v){obj[key]=v;touch()})}
+ else{input=el("input",{type:kind=="pass"?"password":(kind=="num"?"number":"text"),value:obj[key]===undefined?"":obj[key],onchange:function(){obj[key]=kind=="int"?(parseInt(input.value)||0):input.value;touch()}});if(kind=="num")input.step=opt||"any";if(kind=="path")input.setAttribute("list","paths")}
+ return el("div",{cls:"row",style:"margin-top:8px"},[el("label",{text:label}),input]);
+}
+function renderSettings(){
+ var b=$("setList");b.innerHTML="";
+ SETTINGS.forEach(function(s){b.appendChild(s.b?field(cfg.settings,s.k,s.l,"bool"):s.o?field(cfg.settings,s.k,s.l,"list",s.o):field(cfg.settings,s.k,s.l,"num",s.n))});
+ var c=$("sensList");c.innerHTML="";
+ SENSORS.forEach(function(s){c.appendChild(field(cfg.sensors,s[0],s[1],"path"))});
+ var w=$("wifiList");w.innerHTML="";
+ w.appendChild(field(cfg.wifi,"ssid","Bord-WLAN (SSID)","text"));
+ w.appendChild(field(cfg.wifi,"pass","Passwort","pass"));
+ w.appendChild(field(cfg.wifi,"hostname","Gerätename","text"));
+ w.appendChild(field(cfg.wifi,"apPass","Passwort des eigenen WLANs (min. 8 Zeichen)","pass"));
+ var k=$("skList");k.innerHTML="";
+ k.appendChild(field(cfg.signalk,"host","Adresse (IP oder Name)","text"));
+ k.appendChild(field(cfg.signalk,"port","Port","int"));
+ k.appendChild(field(cfg.signalk,"token","Token (nur bei Zugriffsschutz)","pass"));
+ k.appendChild(field(cfg.signalk,"period","Aktualisierung (ms)","int"));
+ k.appendChild(field(cfg.signalk,"timeout","Wert ungültig nach (s)","int"));
+}
+
+// ---- Status / Display ----
+function btn(b,l){post("/api/button?b="+b+"&long="+l).then(function(){setTimeout(refresh,250)})}
+function refresh(){
+ return get("/api/state").then(function(s){state=s;
+  $("cWifi").className="chip "+(s.wifi.connected?"ok":"bad");$("cWifi").textContent=s.wifi.connected?"WLAN "+s.wifi.ssid:(s.wifi.ap?"eigenes WLAN":"kein WLAN");
+  $("cSk").className="chip "+(s.sk.connected?"ok":"bad");$("cSk").textContent="Signal K "+(s.sk.connected?"verbunden":"getrennt");
+  $("statusBox").innerHTML="";[["Firmware",s.sys.version],["Laufzeit",Math.floor(s.sys.uptime/3600)+" h "+Math.floor(s.sys.uptime/60)%60+" min"],["IP",s.wifi.ip||"-"],["Signalstärke",s.wifi.rssi+" dBm"],["Signal K",(s.sk.server||"-")+" – "+s.sk.state+" ("+s.sk.rx+" Nachrichten)"],["Freier Speicher",Math.round(s.sys.heap/1024)+" kB"],["Akku",s.sys.battery>2.5?s.sys.battery.toFixed(2)+" V":"nicht vorhanden"],["Sensor an Bord",s.sys.temp===null?"-":s.sys.temp.toFixed(1)+" °C, "+Math.round(s.sys.hum)+" %"]].forEach(function(r){$("statusBox").appendChild(el("div",{text:r[0]+": "+r[1]}))});
+  var k=$("keys");k.innerHTML="";s.keys.forEach(function(label,i){var t=label=="#LEFT"?"◀":label=="#RIGHT"?"▶":label;k.appendChild(el("button",{cls:s.softkey==i+1?"sel":"",text:t,onclick:function(){if(label=="#LEFT")btn("boot",0);else if(label=="#RIGHT")btn("key",0);else if(label)post("/api/softkey?k="+(i+1)).then(function(){setTimeout(refresh,250)})}}))});
+  if($("pages").className=="on")$("screen").src="/screen.bmp?t="+Date.now();
+  showLive()}).catch(function(){$("cWifi").className="chip bad";$("cWifi").textContent="keine Verbindung"})
+}
+function save(){
+ var names={},bad="";cfg.values.forEach(function(v){if(!v.name)bad="Wert ohne Namen";if(names[v.name])bad="Name doppelt: "+v.name;names[v.name]=1});
+ if(bad){say(bad,1);return}
+ say("Speichere ...");
+ post("/api/config",JSON.stringify(cfg)).then(function(){dirty=false;say("Gespeichert. Das Gerät startet neu ...");setTimeout(function(){location.reload()},9000)}).catch(function(e){say("Fehler: "+e.message,1)})
+}
+function exportCfg(){var a=el("a",{href:URL.createObjectURL(new Blob([JSON.stringify(cfg,null,1)],{type:"application/json"})),download:"rlcd42-config.json"});document.body.appendChild(a);a.click();a.remove()}
+function importCfg(inp){var f=inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var c=JSON.parse(r.result);if(!c.pages||!c.values)throw new Error("keine RLCD42-Konfiguration");c.wifi=cfg.wifi;cfg=c;cfg.settings=cfg.settings||{};cfg.sensors=cfg.sensors||{};cfg.signalk=cfg.signalk||{};renderAll();touch();say("Importiert (WLAN-Daten unverändert) - zum Übernehmen speichern")}catch(e){say("Import fehlgeschlagen: "+e.message,1)}};r.readAsText(f)}
+function renderAll(){renderPages();renderValues();renderSettings()}
+$("tabs").onclick=function(e){var t=e.target.getAttribute("data-t");if(!t)return;document.querySelectorAll("nav button").forEach(function(b){b.className=b==e.target?"on":""});document.querySelectorAll("section").forEach(function(s){s.className=s.id==t?"on":""});if(t=="pages")refresh()};
+window.onbeforeunload=function(){return dirty?"Ungespeicherte Änderungen":undefined};
+Promise.all([get("/api/config"),get("/api/meta")]).then(function(r){cfg=r[0];meta=r[1];$("cVer").textContent="v"+meta.version;renderAll();refresh();setInterval(refresh,2000)}).catch(function(e){say("Gerät nicht erreichbar: "+e.message,1)});
+</script>
+</body>
+</html>
+)HTML";

@@ -1,0 +1,174 @@
+{
+ "wifi": {
+  "ssid": "Alauna",
+  "pass": "x"
+ },
+ "signalk": {
+  "host": "10.10.10.1",
+  "port": 3000
+ },
+ "pages": [
+  {
+   "type": "OneValue",
+   "values": [
+    "STW"
+   ]
+  },
+  {
+   "type": "TwoValues",
+   "values": [
+    "AWS",
+    "AWA"
+   ]
+  },
+  {
+   "type": "ThreeValues",
+   "values": [
+    "SOG",
+    "COG",
+    "DBT"
+   ]
+  },
+  {
+   "type": "FourValues",
+   "values": [
+    "SOG",
+    "STW",
+    "HDT",
+    "WTemp"
+   ]
+  },
+  {
+   "type": "FourValues2",
+   "values": [
+    "LAT",
+    "LON",
+    "SOG",
+    "COG"
+   ]
+  },
+  {
+   "type": "SixValues",
+   "values": [
+    "SOG",
+    "COG",
+    "DBT",
+    "AWS",
+    "AWA",
+    "xdrRPM"
+   ]
+  },
+  {
+   "type": "Wind",
+   "values": []
+  },
+  {
+   "type": "WindPlot",
+   "values": []
+  },
+  {
+   "type": "WindRose",
+   "values": []
+  },
+  {
+   "type": "WindRoseFlex",
+   "values": [
+    "TWA",
+    "TWS",
+    "HDT",
+    "STW"
+   ]
+  },
+  {
+   "type": "Compass",
+   "values": []
+  },
+  {
+   "type": "Autopilot",
+   "values": []
+  },
+  {
+   "type": "XTETrack",
+   "values": []
+  },
+  {
+   "type": "Current",
+   "values": [
+    "xdrRoll"
+   ]
+  },
+  {
+   "type": "DST810",
+   "values": []
+  },
+  {
+   "type": "RudderPosition",
+   "values": []
+  },
+  {
+   "type": "KeelPosition",
+   "values": []
+  },
+  {
+   "type": "RollPitch",
+   "values": [
+    "xdrRoll",
+    "xdrPitch"
+   ]
+  },
+  {
+   "type": "Clock",
+   "values": []
+  },
+  {
+   "type": "Weather",
+   "values": [
+    "xdrBaro",
+    "xdrAirTemp",
+    "xdrHumid",
+    "TWS"
+   ]
+  },
+  {
+   "type": "BME280",
+   "values": []
+  },
+  {
+   "type": "Voltage",
+   "values": []
+  },
+  {
+   "type": "Battery",
+   "values": []
+  },
+  {
+   "type": "Battery2",
+   "values": []
+  },
+  {
+   "type": "Solar",
+   "values": []
+  },
+  {
+   "type": "Generator",
+   "values": []
+  },
+  {
+   "type": "Fluid",
+   "values": [
+    "xdrFuel"
+   ],
+   "options": {
+    "fluid": "0"
+   }
+  },
+  {
+   "type": "SkyView",
+   "values": []
+  },
+  {
+   "type": "WhitePage",
+   "values": []
+  }
+ ]
+}

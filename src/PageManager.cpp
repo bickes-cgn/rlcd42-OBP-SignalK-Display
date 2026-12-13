@@ -1,0 +1,481 @@
+#include "PageManager.h"
+#include <ArduinoJson.h>
+
+SystemInfo systemInfo;
+
+// --- BoatValueList (from obp60task.cpp) --------------------------------------
+bool BoatValueList::addValueToList(GwApi::BoatValue *v) {
+    for (int i = 0; i < numValues; i++) {
+        if (allBoatValues[i] == v) return true;
+    }
+    if (numValues >= MAXVALUES) return false;
+    allBoatValues[numValues] = v;
+    numValues++;
+    return true;
+}
+
+GwApi::BoatValue *BoatValueList::findValueOrCreate(String name) {
+    for (int i = 0; i < numValues; i++) {
+        if (allBoatValues[i]->getName() == name) return allBoatValues[i];
+    }
+    GwApi::BoatValue *rt = new GwApi::BoatValue(name);
+    addValueToList(rt);
+    return rt;
+}
+
+// --- page registry ------------------------------------------------------------
+// Every page source file defines a PageDescription; list them here to make a
+// page type available (same procedure as in the OBP60 firmware).
+extern PageDescription registerPageOneValue, registerPageTwoValues, registerPageThreeValues,
+    registerPageFourValues, registerPageFourValues2, registerPageSixValues, registerPageWind,
+    registerPageWindPlot, registerPageWindRose, registerPageWindRoseFlex, registerPageVoltage,
+    registerPageDST810, registerPageClock, registerPageCompass, registerPageCurrent, registerPageWhite,
+    registerPageBME280, registerPageRudderPosition, registerPageKeelPosition, registerPageBattery,
+    registerPageBattery2, registerPageRollPitch, registerPageSolar, registerPageGenerator,
+    registerPageXTETrack, registerPageFluid, registerPageSkyView, registerPageAutopilot,
+    registerPageWeather, registerPageSystemSK;
+
+static std::vector<PageDescription *> &allPages() {
+    static std::vector<PageDescription *> list = {
+        &registerPageOneValue, &registerPageTwoValues, &registerPageThreeValues, &registerPageFourValues,
+        &registerPageFourValues2, &registerPageSixValues, &registerPageWind, &registerPageWindPlot,
+        &registerPageWindRose, &registerPageWindRoseFlex, &registerPageCompass, &registerPageAutopilot,
+        &registerPageXTETrack, &registerPageCurrent, &registerPageDST810, &registerPageRudderPosition,
+        &registerPageKeelPosition, &registerPageRollPitch, &registerPageClock, &registerPageWeather,
+        &registerPageBME280, &registerPageVoltage, &registerPageBattery, &registerPageBattery2,
+        &registerPageSolar, &registerPageGenerator, &registerPageFluid, &registerPageSkyView,
+        &registerPageWhite};
+    return list;
+}
+
+static PageDescription *findPage(const String &name) {
+    for (auto p : allPages()) {
+        if (p->pageName == name) return p;
+    }
+    return nullptr;
+}
+
+String PageManager::metaJson() const {
+    JsonDocument doc;
+    JsonArray arr = doc["pages"].to<JsonArray>();
+    for (auto p : allPages()) {
+        JsonObject o = arr.add<JsonObject>();
+        o["name"] = p->pageName;
+        o["values"] = p->userParam;
+        JsonArray fixed = o["fixed"].to<JsonArray>();
+        for (auto &f : p->fixedParam) fixed.add(f);
+    }
+    doc["version"] = FW_VERSION;
+    doc["maxPages"] = MAX_PAGES;
+    String out;
+    serializeJson(doc, out);
+    return out;
+}
+
+// --- setup --------------------------------------------------------------------
+void PageManager::begin() {
+    logger.prefix = "obp: ";
+    logger.logLevel = GwLog::ERROR;
+
+    // settings in the form the OBP60 pages expect them
+    for (const auto &kv : cfg.settings) config.setValue(kv.first, kv.second);
+    config.setValue(config.systemName, cfg.hostname);
+    config.setValue(config.apPassword, cfg.apPass);
+    for (size_t i = 0; i < cfg.pages.size(); i++) {
+        for (const auto &kv : cfg.pages[i].options) {
+            config.setValue(String("page") + String(i + 1) + kv.first, kv.second);
+        }
+    }
+
+    commonData.logger = &logger;
+    commonData.config = &config;
+    commonData.alarmList = nullptr;
+    if (config.getString(config.displaycolor) == "Inverse") {
+        commonData.fgcolor = GxEPD_WHITE;
+        commonData.bgcolor = GxEPD_BLACK;
+    } else {
+        commonData.fgcolor = GxEPD_BLACK;
+        commonData.bgcolor = GxEPD_WHITE;
+    }
+    commonData.backlight.mode = backlightMapping(config.getString(config.backlight));
+    commonData.backlight.color = COLOR_BLACK;
+    commonData.backlight.brightness = 0;
+    commonData.backlight.on = false;
+    commonData.powermode = config.getString(config.powerMode);
+    initKeys(commonData);
+
+    hstry = new HstryBuffers(1920, &boatValues, &logger); // 1920 values = 32 min history for the charts
+    bool smoothCharts = config.getBool(config.smoothCharts, false);
+    bool needSats = false;
+
+    pages.clear();
+    for (size_t i = 0; i < cfg.pages.size(); i++) {
+        const PageCfg &pc = cfg.pages[i];
+        PageDescription *description = findPage(pc.type);
+        if (description == nullptr) {
+            logger.logDebug(GwLog::ERROR, "page type %s not found", pc.type.c_str());
+            continue;
+        }
+        PageStruct ps;
+        ps.description = description;
+        ps.page = description->creator(commonData);
+        ps.parameters.pageName = pc.type;
+        ps.parameters.pageNumber = i + 1;
+        ps.parameters.api = this;
+        // user defined values first ...
+        for (int uid = 0; uid < description->userParam; uid++) {
+            String name = uid < (int)pc.values.size() ? pc.values[uid] : String("");
+            ps.parameters.values.push_back(boatValues.findValueOrCreate(name));
+        }
+        // ... then the values the page type always needs
+        for (auto &fixed : description->fixedParam) {
+            ps.parameters.values.push_back(boatValues.findValueOrCreate(fixed));
+        }
+        if (pc.type == "OneValue" || pc.type == "TwoValues" || pc.type == "WindPlot" || pc.type == "Weather") {
+            for (auto pVal : ps.parameters.values) hstry->addBuffer(pVal->getName(), smoothCharts);
+        }
+        if (pc.type == "SkyView") needSats = true;
+        ps.parameters.hstryBuffers = hstry;
+        pages.push_back(ps);
+    }
+
+    if (pages.empty()) {
+        // nothing usable configured: show at least one page
+        PageStruct ps;
+        ps.description = findPage("OneValue");
+        ps.page = ps.description->creator(commonData);
+        ps.parameters.pageName = "OneValue";
+        ps.parameters.pageNumber = 1;
+        ps.parameters.api = this;
+        ps.parameters.values.push_back(boatValues.findValueOrCreate("SOG"));
+        ps.parameters.hstryBuffers = hstry;
+        hstry->addBuffer("SOG", smoothCharts);
+        pages.push_back(ps);
+    }
+
+    sysPage = registerPageSystemSK.creator(commonData);
+    sysParams.api = this;
+    sysParams.pageName = "System";
+
+    trueWind = new WindUtils(&boatValues, &logger);
+    date = boatValues.findValueOrCreate("GPSD");
+    time = boatValues.findValueOrCreate("GPST");
+    lat = boatValues.findValueOrCreate("LAT");
+    lon = boatValues.findValueOrCreate("LON");
+    hdop = boatValues.findValueOrCreate("HDOP");
+    aws = boatValues.findValueOrCreate("AWS");
+    maxAws = boatValues.findValueOrCreate("MaxAws");
+    maxAws->setFormat("formatKnots");
+    boatValues.findValueOrCreate("MaxTws")->setFormat("formatKnots");
+    commonData.time = time;
+    commonData.date = date;
+
+    // connect every boat value in use with its Signal K path
+    store.clear();
+    for (int i = 0; i < boatValues.numValues; i++) {
+        GwApi::BoatValue *bv = boatValues.allBoatValues[i];
+        const ValueCfg *def = cfg.findValue(bv->getName());
+        if (def != nullptr) {
+            store.bind(bv, *def);
+        } else if (bv->getName().indexOf('.') > 0) {
+            // a Signal K path used directly as value name
+            ValueCfg direct;
+            direct.name = bv->getName();
+            direct.path = bv->getName();
+            direct.format = "formatXdr:G:";
+            store.bind(bv, direct);
+        }
+    }
+    struct SensorBinding { const char *key; SensorValue *target; double scale; double offset; };
+    const SensorBinding bindings[] = {
+        {"batteryVoltage", &sBatV, 1, 0}, {"batteryCurrent", &sBatA, 1, 0},
+        {"solarVoltage", &sSolV, 1, 0}, {"solarCurrent", &sSolA, 1, 0},
+        {"generatorVoltage", &sGenV, 1, 0}, {"generatorCurrent", &sGenA, 1, 0},
+        {"airTemperature", &sAirT, 1, -273.15},   // K -> deg C
+        {"airPressure", &sAirP, 1, 0},            // Pa
+        {"airHumidity", &sAirH, 100, 0},          // ratio -> %
+        {"rotationAngle", &sRot, 1, 0},           // rad
+    };
+    for (const auto &b : bindings) {
+        auto it = cfg.sensors.find(b.key);
+        if (it == cfg.sensors.end() || it->second.length() == 0) continue;
+        double scale = b.scale;
+        // Signal K: negative current = discharging, the OBP60 pages expect the load as positive value
+        if (String(b.key) == "batteryCurrent" && cfg.setting("batCurrentInvert") != "false") scale = -scale;
+        store.bind(&b.target->value, &b.target->valid, it->second, scale, b.offset);
+    }
+    if (needSats) store.bindSatellites("navigation.gnss.satellitesInView");
+
+    // come back on the page that was shown last
+    pageNumber = fram.read(FRAM_PAGE_NO);
+    if (pageNumber >= (int)pages.size()) pageNumber = 0;
+    lastPage = -1;
+    forceDraw = true;
+}
+
+// --- data ---------------------------------------------------------------------
+void PageManager::updateSensors(unsigned long now) {
+    SensorData &d = commonData.data;
+    d.batteryVoltage = sBatV.valid ? sBatV.value : 0;
+    d.batteryCurrent = sBatA.valid ? sBatA.value : 0;
+    d.batteryPower = d.batteryVoltage * d.batteryCurrent;
+    d.solarVoltage = sSolV.valid ? sSolV.value : 0;
+    d.solarCurrent = sSolA.valid ? sSolA.value : 0;
+    d.solarPower = d.solarVoltage * d.solarCurrent;
+    d.generatorVoltage = sGenV.valid ? sGenV.value : 0;
+    d.generatorCurrent = sGenA.valid ? sGenA.value : 0;
+    d.generatorPower = d.generatorVoltage * d.generatorCurrent;
+    // without Signal K data the sensor of the board itself is used
+    d.airTemperature = sAirT.valid ? sAirT.value : (isnan(systemInfo.boardTemp) ? 0 : systemInfo.boardTemp);
+    d.airHumidity = sAirH.valid ? sAirH.value : (isnan(systemInfo.boardHum) ? 0 : systemInfo.boardHum);
+    d.airPressure = sAirP.valid ? sAirP.value : 0;
+    d.rotationAngle = sRot.valid ? sRot.value : 0;
+    d.validRotAngle = sRot.valid;
+
+    if (now - lastSensor >= 1000 || histCount == 0) {
+        // sliding averages over 10, 60 and 300 seconds like the OBP60 sensor task
+        lastSensor = now;
+        histV[histPos] = d.batteryVoltage;
+        histA[histPos] = d.batteryCurrent;
+        histPos = (histPos + 1) % AVG;
+        if (histCount < AVG) histCount++;
+        auto avg = [this](const float *h, int n) {
+            if (n > histCount) n = histCount;
+            double sum = 0;
+            for (int i = 1; i <= n; i++) sum += h[(histPos - i + AVG) % AVG];
+            return n > 0 ? sum / n : 0.0;
+        };
+        d.batteryVoltage10 = avg(histV, 10);
+        d.batteryVoltage60 = avg(histV, 60);
+        d.batteryVoltage300 = avg(histV, 300);
+        d.batteryCurrent10 = avg(histA, 10);
+        d.batteryCurrent60 = avg(histA, 60);
+        d.batteryCurrent300 = avg(histA, 300);
+        d.batteryPower10 = d.batteryVoltage10 * d.batteryCurrent10;
+        d.batteryPower60 = d.batteryVoltage60 * d.batteryCurrent60;
+        d.batteryPower300 = d.batteryVoltage300 * d.batteryCurrent300;
+    }
+
+    // 18650 cell of the board for the header icon (0 = no cell fitted)
+    if (systemInfo.boardBattery > 2.5) {
+        double level = (systemInfo.boardBattery - 3.3) / (4.15 - 3.3) * 100.0;
+        d.batteryLevelLiPo = level < 1 ? 1 : (level > 100 ? 100 : level);
+    } else {
+        d.batteryLevelLiPo = 0;
+    }
+    d.BatteryChargeStatus = 0;
+
+    // clock that keeps running between the time stamps of the server
+    double utc = store.utcNow(now);
+    if (utc > 0) {
+        time_t t = (time_t)utc;
+        gmtime_r(&t, &d.rtcTime);
+        d.rtcValid = true;
+    } else {
+        d.rtcValid = false;
+    }
+}
+
+// --- drawing ------------------------------------------------------------------
+void PageManager::loop() {
+    unsigned long now = millis();
+    if (menuActive && now - menuTouched > 15000) {
+        menuActive = false;
+        forceDraw = true;
+    }
+    if (pages.empty()) return;
+    Page *currentPage = pages[pageNumber].page;
+    unsigned long pagetime = 1000;
+    if (lastPage == pageNumber && !keypressed && !systemPage) pagetime = currentPage->refreshtime;
+    if (!forceDraw && now - lastDraw < pagetime) return;
+    lastDraw = now;
+    forceDraw = false;
+    keypressed = false;
+
+    // refresh data
+    store.apply(now, (unsigned long)cfg.valueTimeout * 1000UL);
+    if (aws->valid && (!maxAws->valid || aws->value > maxAws->value)) {
+        maxAws->value = aws->value;
+        maxAws->valid = true;
+    }
+    status.skRx = store.rxMessages;
+    commonData.status = status;
+    trueWind->handleWinds(config.getBool(config.calcTrueWnds, false));
+    trueWind->setMaxWs();
+    hstry->handleHstryBufs(config.getBool(config.useSimuData, false), commonData);
+    updateSensors(now);
+    commonData.data.actpage = pageNumber + 1;
+    commonData.data.maxpage = pages.size();
+    if (time->valid && date->valid && lat->valid && lon->valid) {
+        float tz = config.getString(config.timeZone).toFloat();
+        commonData.sundata = calcSunsetSunrise(time->value, date->value, lat->value, lon->value, tz);
+    }
+    draw();
+}
+
+void PageManager::draw() {
+    getdisplay().fillScreen(commonData.bgcolor);
+    getdisplay().setTextColor(commonData.fgcolor);
+    for (int i = 0; i < 6; i++) commonData.keydata[i].selected = false;
+
+    if (systemPage) {
+        displayHeader(commonData, date, time, hdop);
+        if (systemPageNew) {
+            sysPage->setupKeys();
+            sysPage->displayNew(sysParams);
+            systemPageNew = false;
+        }
+        displayFooter(commonData);
+        sysPage->displayPage(sysParams);
+        displayNextPage();
+        return;
+    }
+
+    PageStruct &ps = pages[pageNumber];
+    bool header = ps.description && ps.description->header;
+    if (header) displayHeader(commonData, date, time, hdop);
+    activatePage();
+    if (menuActive && menuKey >= 0) commonData.keydata[menuKey].selected = true;
+    if (header) displayFooter(commonData);
+    int ret = ps.page->displayPage(ps.parameters);
+    if (ret & PAGE_UPDATE) displayNextPage();
+}
+
+// --- navigation ---------------------------------------------------------------
+// page change: clean up the old page, set up keys and state of the new one
+void PageManager::activatePage() {
+    if (lastPage == pageNumber || pages.empty()) return;
+    if (lastPage >= 0 && lastPage < (int)pages.size()) {
+        pages[lastPage].page->leavePage(pages[lastPage].parameters);
+    }
+    fram.write(FRAM_PAGE_NO, pageNumber); // remember the page for the next start
+    pages[pageNumber].page->setupKeys();
+    pages[pageNumber].page->displayNew(pages[pageNumber].parameters);
+    lastPage = pageNumber;
+}
+
+bool PageManager::selectable(int key) const {
+    if (key < 0 || key > 5) return false;
+    const String &label = commonData.keydata[key].label;
+    return label.length() > 0 && label != "#LEFT" && label != "#RIGHT";
+}
+
+int PageManager::nextSelectable(int from) const {
+    for (int i = 1; i <= 6; i++) {
+        int key = (from + i + 6) % 6;
+        if (selectable(key)) return key;
+    }
+    return -1;
+}
+
+void PageManager::gotoPage(int index) {
+    if (pages.empty()) return;
+    int n = pages.size();
+    pageNumber = ((index % n) + n) % n;
+    menuActive = false;
+    systemPage = false;
+    forceDraw = true;
+    activatePage();
+}
+
+void PageManager::showSystemPage(bool on) {
+    if (on == systemPage) return;
+    systemPage = on;
+    systemPageNew = on;
+    menuActive = false;
+    if (!on && !pages.empty()) pages[pageNumber].page->setupKeys(); // keys of the normal page again
+    forceDraw = true;
+}
+
+// key codes as in the OBP60: 1..6 = soft keys, 9 = next page, 10 = previous page
+void PageManager::handleKeyCode(int code) {
+    if (pages.empty()) return;
+    int rest = pages[pageNumber].page->handleKey(code);
+    if (rest == 9 || rest == 4) gotoPage(pageNumber + 1);
+    if (rest == 10 || rest == 3) gotoPage(pageNumber - 1);
+}
+
+String PageManager::sendSoftkey(int key) {
+    if (key < 1 || key > 6 || systemPage) return "ignored";
+    handleKeyCode(key);
+    forceDraw = true;
+    keypressed = true;
+    return "ok";
+}
+
+// Two buttons:
+//   KEY  short: next page            BOOT short: previous page
+//   KEY  long : choose a soft key of the page (footer); then
+//               BOOT short = next soft key, KEY short = press it, long press = leave
+//   BOOT long : system page on/off
+void PageManager::button(ButtonEvent ev) {
+    forceDraw = true;
+    keypressed = true;
+    if (systemPage) {
+        showSystemPage(false);
+        return;
+    }
+    if (menuActive) {
+        menuTouched = millis();
+        if (ev == BTN_BOOT_SHORT) {
+            menuKey = nextSelectable(menuKey);
+            if (menuKey < 0) menuActive = false;
+        } else if (ev == BTN_KEY_SHORT) {
+            int page = pageNumber;
+            handleKeyCode(menuKey + 1);
+            if (page != pageNumber) {
+                menuActive = false;
+            } else if (!selectable(menuKey)) {
+                menuKey = nextSelectable(menuKey);
+                if (menuKey < 0) menuActive = false;
+            }
+        } else {
+            menuActive = false;
+        }
+        return;
+    }
+    switch (ev) {
+    case BTN_KEY_SHORT:
+        handleKeyCode(9);
+        break;
+    case BTN_BOOT_SHORT:
+        handleKeyCode(10);
+        break;
+    case BTN_KEY_LONG:
+        menuKey = nextSelectable(-1);
+        if (menuKey >= 0) {
+            menuActive = true;
+            menuTouched = millis();
+        }
+        break;
+    case BTN_BOOT_LONG:
+        showSystemPage(true);
+        break;
+    }
+}
+
+// --- web interface ------------------------------------------------------------
+void PageManager::fillState(JsonDocument &doc) {
+    doc["page"] = pageNumber;
+    doc["pages"] = pages.size();
+    doc["softkey"] = menuActive ? menuKey + 1 : 0;
+    JsonArray keys = doc["keys"].to<JsonArray>();
+    for (int i = 0; i < 6; i++) keys.add(commonData.keydata[i].label);
+    JsonArray arr = doc["values"].to<JsonArray>();
+    for (int i = 0; i < boatValues.numValues; i++) {
+        GwApi::BoatValue *bv = boatValues.allBoatValues[i];
+        if (bv->getName().length() == 0) continue;
+        JsonObject o = arr.add<JsonObject>();
+        o["name"] = bv->getName();
+        o["valid"] = bv->valid;
+        if (bv->valid) {
+            FormattedData f = formatValue(bv, commonData, true);
+            String sv = f.svalue;
+            sv.replace("!", "");
+            sv.replace("\x90", "\xC2\xB0"); // degree sign of the display font -> UTF-8
+            sv.trim();
+            o["text"] = sv;
+            o["unit"] = f.unit;
+        }
+    }
+}
