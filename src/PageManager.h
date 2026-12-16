@@ -32,6 +32,7 @@ public:
     void button(ButtonEvent ev);
     void gotoPage(int index);
     void showSystemPage(bool on);
+    bool systemPageShown() const { return systemPage; }
     int pageIndex() const { return pageNumber; }
     int pageCount() const { return pages.size(); }
     bool softkeyMode() const { return menuActive; }

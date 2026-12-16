@@ -457,6 +457,7 @@ void PageManager::button(ButtonEvent ev) {
 // --- web interface ------------------------------------------------------------
 void PageManager::fillState(JsonDocument &doc) {
     doc["page"] = pageNumber;
+    doc["system"] = systemPage;
     doc["pages"] = pages.size();
     doc["softkey"] = menuActive ? menuKey + 1 : 0;
     JsonArray keys = doc["keys"].to<JsonArray>();

@@ -36,6 +36,19 @@ Datei `.pio/build/rlcd42/firmware.bin`).
 Der Signal-K-Server muss lesenden Zugriff ohne Anmeldung erlauben (Standard) – sonst unter
 Netzwerk ein Token eintragen.
 
+### Wenn das Bord-WLAN nicht erreichbar ist
+
+Findet das Display das eingestellte WLAN nicht, öffnet es sein eigenes WLAN **rlcd42**
+(Passwort wie oben) – 15 s nach dem Start bzw. 30 s nach einem Verbindungsverlust – und zeigt
+die Systemseite mit Name, Passwort und Adresse `http://192.168.4.1`. Dort lassen sich alle
+Einstellungen ändern.
+
+- Solange ein Handy mit dem eigenen WLAN verbunden ist, pausiert die Suche nach dem Bord-WLAN
+  (sonst wechselt der Funk den Kanal und das Handy fliegt raus). 10 s nach dem Trennen sucht
+  das Display weiter.
+- Kommt das Bord-WLAN zurück, springt das Display von der Systemseite zurück zu den Seiten.
+  Das eigene WLAN schließt sich 60 s nach der letzten Nutzung.
+
 ## Bedienung mit den zwei Tasten
 
 | Taste | kurz | lang (0,7 s) |

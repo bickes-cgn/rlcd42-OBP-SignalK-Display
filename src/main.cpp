@@ -31,6 +31,10 @@ static bool staConfigured = false;
 static bool apOn = false;
 static unsigned long apSince = 0;
 static unsigned long lastConnected = 0;
+static unsigned long lastApClient = 0;
+static bool staPaused = false;      // search for the boat network paused while the AP is in use
+static bool everConnected = false;
+static bool autoSystemPage = false; // system page opened by the WiFi logic
 static bool hasShtc3 = false;
 
 // ---------------------------------------------------------------- storage --
@@ -87,6 +91,10 @@ static void startWifi() {
     WiFi.persistent(false);
     WiFi.setHostname(cfg.hostname.c_str());
     staConfigured = cfg.wifiSsid.length() > 0;
+    apOn = false;
+    staPaused = false;
+    everConnected = false;
+    autoSystemPage = false;
     if (staConfigured) {
         WiFi.mode(WIFI_STA);
         WiFi.setAutoReconnect(true);
@@ -95,20 +103,55 @@ static void startWifi() {
         startAp();
     }
     lastConnected = millis();
+    lastApClient = millis();
     if (MDNS.begin(cfg.hostname.c_str())) MDNS.addService("http", "tcp", 80);
 }
 
 // The device's own access point is the way in when the boat network cannot be
-// reached: it opens after 30 s without connection and closes again once the
-// boat network is back and nobody is using it.
+// reached. It opens 15 s after the start (30 s after a lost connection) and
+// the system page shows its name, password and address. While someone is
+// logged in to it, the search for the boat network pauses: that search makes
+// the radio hop channels, which throws the phone out of the access point.
+// Once the boat network is back and nobody uses the access point, it closes.
+static const unsigned long AP_AFTER_START_MS = 15000;
+static const unsigned long AP_AFTER_LOSS_MS = 30000;
+static const unsigned long AP_CLOSE_MS = 60000;
+static const unsigned long STA_RESUME_MS = 10000;
+
 static void wifiHousekeeping(unsigned long now) {
     bool connected = staConfigured && WiFi.status() == WL_CONNECTED;
+    int apClients = apOn ? WiFi.softAPgetStationNum() : 0;
+    if (apClients > 0) lastApClient = now;
     if (connected) {
         lastConnected = now;
-        if (apOn && WiFi.softAPgetStationNum() == 0 && now - apSince > 60000) stopAp();
-    } else if (staConfigured && !apOn && now - lastConnected > 30000) {
-        startAp();
+        everConnected = true;
+        if (autoSystemPage) {
+            // the system page was opened because of the WiFi problem: back to the pages
+            autoSystemPage = false;
+            pm->showSystemPage(false);
+        }
+        if (apOn && apClients == 0 && now - apSince > AP_CLOSE_MS && now - lastApClient > AP_CLOSE_MS) stopAp();
+    } else if (staConfigured) {
+        unsigned long wait = everConnected ? AP_AFTER_LOSS_MS : AP_AFTER_START_MS;
+        if (!apOn && now - lastConnected > wait) {
+            startAp();
+            if (!pm->systemPageShown()) {
+                pm->showSystemPage(true);
+                autoSystemPage = true;
+            }
+        }
+        if (apOn && apClients > 0 && !staPaused) {
+            WiFi.setAutoReconnect(false);
+            WiFi.disconnect();
+            staPaused = true;
+        } else if (staPaused && apClients == 0 && now - lastApClient > STA_RESUME_MS) {
+            WiFi.setAutoReconnect(true);
+            WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
+            staPaused = false;
+        }
     }
+    // the user closed the system page himself: do not take it away later
+    if (autoSystemPage && !pm->systemPageShown()) autoSystemPage = false;
     GwApi::Status &st = pm->status;
     st.systemName = cfg.hostname;
     st.wifiApOn = apOn;

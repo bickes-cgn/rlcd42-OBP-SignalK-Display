@@ -144,6 +144,37 @@ int main(int argc, char **argv) {
     run(1200);
     web.request(HTTP_GET, "/api/state");
     CHECK(web.body.find("{\"name\":\"SOG\",\"valid\":false}") != std::string::npos, "values invalid after disconnect");
+    // boat network not reachable at start: own access point + system page
+    WiFi.st = WL_DISCONNECTED;
+    WiFi.apActive = false; // a real restart switches the radio off
+    setup();
+    run(10000);
+    CHECK(!WiFi.apActive, "no access point in the first seconds (boat network may still come)");
+    run(6000);
+    web.request(HTTP_GET, "/api/state");
+    CHECK(WiFi.apActive && web.body.find("\"ap\":true") != std::string::npos, "access point open 15 s after start without boat network");
+    CHECK(web.body.find("\"system\":true") != std::string::npos, "system page with the access data shown");
+    WiFi.stations = 1;
+    run(1500);
+    CHECK(!WiFi.autoReconnect, "search for the boat network paused while a phone uses the access point");
+    run(60000);
+    CHECK(WiFi.apActive, "access point stays open while it is in use");
+    int beginsBefore = WiFi.begins;
+    WiFi.stations = 0;
+    run(12000);
+    CHECK(WiFi.autoReconnect && WiFi.begins > beginsBefore, "search resumes 10 s after the phone has left");
+    WiFi.st = WL_CONNECTED;
+    run(1500);
+    web.request(HTTP_GET, "/api/state");
+    CHECK(web.body.find("\"system\":false") != std::string::npos, "back to the pages once the boat network is there");
+    run(62000);
+    CHECK(!WiFi.apActive, "access point closes 60 s after the last use");
+    WiFi.st = WL_DISCONNECTED;
+    run(20000);
+    CHECK(!WiFi.apActive, "after a loss the access point waits 30 s");
+    run(12000);
+    CHECK(WiFi.apActive, "access point open 30 s after losing the boat network");
+
     CHECK(web.request(HTTP_POST, "/api/factory") == 200 && LittleFS.files.count("/config.json") == 0, "factory reset deletes the configuration");
     printf("%s\n", failures ? "FAILED" : "all checks passed");
     return failures ? 1 : 0;
