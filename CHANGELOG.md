@@ -5,6 +5,15 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.5.0 – 2026-12-17
+
+- Neue **Startseite** mit Tastenerklärung: **Rechts** (Taste KEY) kurz = nächste Seite, lang =
+  Systemseite; **Links** (Taste BOOT) kurz = nächster Menüpunkt, lang = Menüpunkt auslösen;
+  Menüpunkte = Felder der Fußzeile. Sie bleibt stehen, bis eine Taste gedrückt wird (die Taste
+  bewirkt sonst nichts); ein Ankeralarm schaltet sofort auf seine Seite
+- Tasten heißen jetzt überall Rechts/Links (Systemseite, Seite Light, Weboberfläche)
+- Umlaute auf dem Display: die Schriften enthalten sie (Latin-1, um 0x20 verschoben)
+
 ## 0.4.0 – 2026-12-17
 
 - Seite **AnchorSignalK** mit Menütasten **DROP/RAISE**, **R −**, **R +**: die Befehle gehen an das

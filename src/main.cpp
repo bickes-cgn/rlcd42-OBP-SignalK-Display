@@ -225,17 +225,84 @@ static void readBoardSensors() {
 }
 
 // ------------------------------------------------------------------ setup --
+// UTF-8 text for the display fonts: they hold Latin-1 0xA0..0xFF at 0x80..0xDF (ä, ö, ü, ß, °)
+static String dispText(const String &utf8) {
+    String out;
+    for (size_t i = 0; i < utf8.length(); i++) {
+        uint8_t c = utf8[i];
+        if ((c == 0xC2 || c == 0xC3) && i + 1 < utf8.length()) {
+            uint8_t latin1 = (uint8_t)utf8[++i] + (c == 0xC3 ? 0x40 : 0);
+            if (latin1 >= 0xA0) out += (char)(latin1 - 0x20);
+        } else if (c < 0x80) {
+            out += (char)c;
+        }
+    }
+    return out;
+}
+
+// start screen with the key guide; it stays until any key is pressed (PageManager::holdStartScreen)
 static void bootScreen(const String &line) {
     ObpDisplay &d = getdisplay();
     d.fillScreen(GxEPD_WHITE);
     d.setTextColor(GxEPD_BLACK);
-    d.setFont(&Ubuntu_Bold20pt8b);
-    drawTextCenter(200, 110, "Signal K Display");
-    d.setFont(&Ubuntu_Bold10pt8b);
-    drawTextCenter(200, 160, String("RLCD42  v") + FW_VERSION);
+    d.setFont(&Ubuntu_Bold16pt8b);
+    drawTextCenter(200, 22, "Signal K Display");
     d.setFont(&Ubuntu_Bold8pt8b);
-    drawTextCenter(200, 200, line);
-    drawTextCenter(200, 270, "page layouts: Open Boat Projects OBP60");
+    drawTextCenter(200, 48, String("RLCD42  v") + FW_VERSION + "      " + line);
+    d.drawFastHLine(8, 60, 384, GxEPD_BLACK);
+
+    // key table: key | short press | long press
+    d.setCursor(130, 80);
+    d.print(dispText("kurz drücken"));
+    d.setCursor(270, 80);
+    d.print(dispText("lang drücken"));
+    auto row = [&](int y, const char *key, const char *short1, const char *short2, const char *long1, const char *long2) {
+        d.fillRoundRect(8, y - 15, 104, 28, 6, GxEPD_BLACK);
+        d.setFont(&Ubuntu_Bold10pt8b);
+        d.setTextColor(GxEPD_WHITE);
+        drawTextCenter(60, y - 1, key);
+        d.setFont(&Ubuntu_Bold8pt8b);
+        d.setTextColor(GxEPD_BLACK);
+        int y1 = short2[0] ? y - 4 : y + 5; // two lines are centred on the key
+        d.setCursor(130, y1);
+        d.print(dispText(short1));
+        d.setCursor(270, y1);
+        d.print(dispText(long1));
+        if (short2[0]) {
+            d.setCursor(130, y1 + 18);
+            d.print(dispText(short2));
+            d.setCursor(270, y1 + 18);
+            d.print(dispText(long2));
+        }
+    };
+    row(106, "Rechts", "nächste Seite", "", "Systemseite", "");
+    row(148, "Links", "nächster", "Menüpunkt", "Menüpunkt", "auslösen");
+    d.drawFastHLine(8, 176, 384, GxEPD_BLACK);
+
+    // what a "Menüpunkt" is: a small copy of the footer with the middle one chosen
+    d.setCursor(12, 196);
+    d.print(dispText("Menüpunkte stehen in der Fußzeile, der"));
+    d.setCursor(12, 214);
+    d.print(dispText("gewählte ist schwarz hinterlegt:"));
+    const char *labels[] = {"DROP", "R -", "R +"};
+    const int x0 = 60, y0 = 222, w = 92, h = 20;
+    d.drawFastHLine(x0, y0, 3 * w + 1, GxEPD_BLACK);
+    d.drawFastVLine(x0, y0, h, GxEPD_BLACK);
+    for (int i = 0; i < 3; i++) {
+        int x = x0 + i * w;
+        if (i == 1) d.fillRect(x + 1, y0, w - 1, h, GxEPD_BLACK);
+        d.setTextColor(i == 1 ? GxEPD_WHITE : GxEPD_BLACK);
+        drawTextCenter(x + w / 2, y0 + h / 2, labels[i]);
+        d.drawFastVLine(x + w, y0, h, GxEPD_BLACK);
+    }
+
+    d.fillRect(0, 254, 400, 46, GxEPD_BLACK);
+    d.setTextColor(GxEPD_WHITE);
+    d.setFont(&Ubuntu_Bold10pt8b);
+    drawTextCenter(200, 270, "Weiter mit beliebiger Taste");
+    d.setFont(&Ubuntu_Bold8pt8b);
+    drawTextCenter(200, 290, "Seitenlayouts: Open Boat Projects OBP60");
+    d.setTextColor(GxEPD_BLACK);
     d.nextPage();
 }
 
@@ -281,7 +348,7 @@ void setup() {
     wifiHousekeeping(millis());
     // without WiFi settings the system page tells how to reach the setup page
     if (!staConfigured) pm->showSystemPage(true);
-    delay(1500); // keep the boot screen readable
+    pm->holdStartScreen(); // the start screen stays until a key is pressed
 }
 
 void loop() {

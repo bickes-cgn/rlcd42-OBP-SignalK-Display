@@ -342,6 +342,7 @@ void PageManager::loop() {
     Anchor::loop(now);
     String jump = Anchor::takeJumpRequest();   // new anchor alarm: show its page
     if (jump.length()) {
+        startHold = false;
         for (size_t i = 0; i < pages.size(); i++) {
             if (pages[i].parameters.pageName == jump) {
                 showSystemPage(false);
@@ -356,6 +357,7 @@ void PageManager::loop() {
         float tz = config.getString(config.timeZone).toFloat();
         commonData.sundata = calcSunsetSunrise(time->value, date->value, lat->value, lon->value, tz);
     }
+    if (startHold) return; // the start screen stays until a key is pressed
     draw();
 }
 
@@ -442,6 +444,11 @@ void PageManager::handleKeyCode(int code) {
 }
 
 String PageManager::sendSoftkey(int key) {
+    if (startHold) {
+        startHold = false;
+        forceDraw = true;
+        return "start screen closed";
+    }
     if (key < 1 || key > 6 || systemPage) return "ignored";
     handleKeyCode(key);
     forceDraw = true;
@@ -457,6 +464,14 @@ String PageManager::sendSoftkey(int key) {
 //   BOOT long : press the selected menu item
 // The selection is cleared after 10 s without a button press.
 void PageManager::button(ButtonEvent ev) {
+    if (startHold && !Anchor::sounding()) {
+        // any key takes the start screen away and does nothing else
+        startHold = false;
+        forceDraw = true;
+        keypressed = true;
+        if (keyBeep) buzzer(TONE_KEY, 15);
+        return;
+    }
     if (Anchor::sounding()) {
         // first press while the anchor alarm sounds only silences it
         Anchor::acknowledge();
@@ -518,6 +533,7 @@ void PageManager::button(ButtonEvent ev) {
 // --- web interface ------------------------------------------------------------
 void PageManager::fillState(JsonDocument &doc) {
     doc["page"] = pageNumber;
+    doc["startScreen"] = startHold;
     doc["system"] = systemPage;
     doc["pages"] = pages.size();
     doc["softkey"] = menuActive ? menuKey + 1 : 0;

@@ -27,7 +27,7 @@ Kommunikation mit dem Nutzer auf Deutsch.
   - Flashen: `... pio.exe run -t upload` (Board per USB-C; COM-Port wird automatisch gefunden)
   - Log: `... pio.exe device monitor` (blockiert; vor einem Upload beenden)
   - Update über WLAN (funktioniert, 2026-12-17): nach dem Bauen
-    (falls `rlcd42.local` nicht aufgelöst wird: IP des Geräts, z. B. aus der Systemseite)
+    (falls `rlcd42.local` nicht aufgelöst wird – der Gerätename des Nutzers ist `Obp-lcd`: IP des Geräts, z. B. aus der Systemseite)
     `curl -F "firmware=@.pio/build/rlcd42/firmware.bin" http://rlcd42.local/update`
   - `... pio.exe run -e rlcd42-ota -t upload` scheitert mit „No response from device“: die Windows-Firewall
     blockiert die Rückverbindung des Geräts zum PC. Firewall nicht ohne Rückfrage ändern.
@@ -55,8 +55,11 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 
 - `src/main.cpp` – Start, WLAN mit eigenem Access Point als Rückfallebene, Board-Sensoren
 - `src/RlcdPanel.*` – ST7305-Treiber (Init-Sequenz nach Waveshare-Beispiel, auf dem Board geprüft)
-- `src/Buttons.h` – Tastenabfrage kurz/lang in eigener Task. Bedienung: KEY kurz = nächste Seite,
-  KEY lang = Systemseite, BOOT kurz = nächster Menüpunkt, BOOT lang = auslösen
+- `src/Buttons.h` – Tastenabfrage kurz/lang in eigener Task. Bedienung (für den Nutzer heißt KEY „Rechts“,
+  BOOT „Links“): Rechts kurz = nächste Seite, lang = Systemseite, Links kurz = nächster Menüpunkt,
+  lang = auslösen. Startseite (`bootScreen` in main.cpp) bleibt bis zum ersten Tastendruck
+  (`PageManager::holdStartScreen`). Umlaute: Schriften haben Latin-1 0xA0–0xFF auf 0x80–0xDF
+  (ä = "\xC4", ö = "\xD6", ü = "\xDC", ° = "\x90"; `dispText()` in main.cpp wandelt UTF-8)
 - `src/Anchor.*` – Ankerwache im Hintergrund (lokal und Signal-K-Plugin), Alarmton, Spur, Demo;
   `src/AnchorDraw.*` gemeinsame Zeichnung; Seiten `src/PageAnchorWatch.cpp`, `src/PageAnchorSignalK.cpp`;
   Weboberfläche: /api/anchor (cmd=drop|raise|ack, radius, step; src=sk = an das Plugin).

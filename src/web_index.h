@@ -58,13 +58,13 @@ td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
     <img id="screen" alt="Display">
     <div id="keys"></div>
     <div class="row">
-      <button class="sm" onclick="btn('key',0)">KEY: Seite &#9654;</button>
-      <button class="sm" onclick="btn('key',1)">KEY lang: System</button>
-      <button class="sm" onclick="btn('boot',0)">BOOT: Men&uuml;punkt</button>
-      <button class="sm" onclick="btn('boot',1)">BOOT lang: Ausl&ouml;sen</button>
+      <button class="sm" onclick="btn('key',0)">Rechts: Seite &#9654;</button>
+      <button class="sm" onclick="btn('key',1)">Rechts lang: System</button>
+      <button class="sm" onclick="btn('boot',0)">Links: Men&uuml;punkt</button>
+      <button class="sm" onclick="btn('boot',1)">Links lang: Ausl&ouml;sen</button>
     </div>
     <div class="row" style="margin:6px 0"><b>Displaylicht</b><button class="sm" id="lBtn" onclick="light('on=toggle')">An/Aus</button><button class="sm" onclick="light('step=-1')">&minus;</button><span id="lTxt" class="mute" style="min-width:70px;text-align:center"></span><button class="sm" onclick="light('step=1')">+</button></div>
-    <div class="mute">KEY bl&auml;ttert durch die Seiten, BOOT durch die Men&uuml;punkte der Seite; BOOT lang l&ouml;st den gew&auml;hlten Punkt aus. Ohne Tastendruck wird die Auswahl nach 10 s aufgehoben.</div>
+    <div class="mute">Rechts (Taste KEY) bl&auml;ttert durch die Seiten, Links (Taste BOOT) durch die Men&uuml;punkte der Seite; Links lang l&ouml;st den gew&auml;hlten Punkt aus. Ohne Tastendruck wird die Auswahl nach 10 s aufgehoben.</div>
   </div>
   <div class="card" id="anchorCard" style="display:none"><b>Anker</b>
     <div id="anchorLocal" style="display:none;margin-top:6px">

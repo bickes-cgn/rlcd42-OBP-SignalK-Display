@@ -78,9 +78,9 @@ public:
 
         getdisplay().drawLine(8, 238, 392, 238, commonData->fgcolor);
         getdisplay().setCursor(8, 254);
-        getdisplay().print("KEY: next page        hold: system page");
+        getdisplay().print("Rechts: n\xC4" "chste Seite  lang: Systemseite");
         getdisplay().setCursor(8, 272);
-        getdisplay().print("BOOT: select menu key  hold: press it");
+        getdisplay().print("Links: Men\xDC" "punkt  lang: ausl\xD6" "sen");
         return PAGE_UPDATE;
     }
 };

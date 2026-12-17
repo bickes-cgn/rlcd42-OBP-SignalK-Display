@@ -38,6 +38,8 @@ public:
     void gotoPage(int index);
     void showSystemPage(bool on);
     void redraw() { forceDraw = true; } // draw at the next loop() (state changed from outside)
+    void holdStartScreen() { startHold = true; } // keep the start screen until a key (or an anchor alarm)
+    bool startScreenShown() const { return startHold; }
     bool systemPageShown() const { return systemPage; }
     int pageIndex() const { return pageNumber; }
     int pageCount() const { return pages.size(); }
@@ -77,6 +79,7 @@ private:
     int histCount = 0, histPos = 0;
     unsigned long lastSensor = 0;
 
+    bool startHold = false;
     int pageNumber = 0;
     int lastPage = -1;
     bool systemPage = false;

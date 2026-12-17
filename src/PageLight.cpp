@@ -67,7 +67,7 @@ public:
         getdisplay().setFont(&Ubuntu_Bold12pt8b);
         drawTextCenter(200, 240, String("Brightness ") + String(Light::level() * 100 / Light::LEVELS) + " %");
         getdisplay().setFont(&Ubuntu_Bold8pt8b);
-        drawTextCenter(200, 266, "BOOT: select key, hold BOOT: press it");
+        drawTextCenter(200, 266, "Links: Men\xDC" "punkt, lang: ausl\xD6" "sen");
         return PAGE_UPDATE;
     }
 };
