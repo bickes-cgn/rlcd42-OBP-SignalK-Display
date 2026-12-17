@@ -5,6 +5,7 @@
 #include <ArduinoJson.h>
 #include "OBP60Extensions.h"
 #include "Light.h"
+#include "Anchor.h"
 #include "web_index.h"
 
 namespace WebUI {
@@ -83,6 +84,23 @@ static void handleState() {
     light["on"] = Light::on();
     light["level"] = Light::level();
     light["levels"] = Light::LEVELS;
+    if (Anchor::local().used || Anchor::signalk().used) {
+        JsonObject a = doc["anchor"].to<JsonObject>();
+        a["sounding"] = Anchor::sounding();
+        auto watch = [](JsonObject o, const Anchor::Watch &w) {
+            o["set"] = w.set;
+            o["state"] = Anchor::stateName(w.state);
+            if (!isnan(w.radius)) o["radius"] = w.radius;
+            if (!isnan(w.dist)) o["dist"] = w.dist;
+            o["max"] = w.maxDist;
+            if (w.set) {
+                o["lat"] = w.lat;
+                o["lon"] = w.lon;
+            }
+        };
+        if (Anchor::local().used) watch(a["local"].to<JsonObject>(), Anchor::local());
+        if (Anchor::signalk().used) watch(a["signalk"].to<JsonObject>(), Anchor::signalk());
+    }
     sys["battery"] = systemInfo.boardBattery;
     if (isnan(systemInfo.boardTemp)) {
         sys["temp"] = nullptr;
@@ -115,6 +133,30 @@ static void handleLight() {
     }
     if (server.hasArg("level")) Light::set(Light::on(), server.arg("level").toInt());
     if (server.hasArg("step")) Light::step(server.arg("step").toInt());
+    pm->redraw();
+    server.send(200, "text/plain", "ok");
+}
+
+// local anchor watch: cmd=drop|raise|ack, radius=metres, step=-1/+1
+static void handleAnchor() {
+    if (!Anchor::local().used && !Anchor::signalk().used) {
+        server.send(400, "text/plain", "no anchor page configured");
+        return;
+    }
+    String cmd = server.arg("cmd");
+    if (cmd == "drop") {
+        if (!Anchor::boat().valid) {
+            server.send(409, "text/plain", "no position");
+            return;
+        }
+        Anchor::drop();
+    } else if (cmd == "raise") {
+        Anchor::raise();
+    } else if (cmd == "ack") {
+        Anchor::acknowledge();
+    }
+    if (server.hasArg("radius")) Anchor::setRadius(server.arg("radius").toFloat());
+    if (server.hasArg("step")) Anchor::stepRadius(server.arg("step").toInt());
     pm->redraw();
     server.send(200, "text/plain", "ok");
 }
@@ -177,6 +219,7 @@ void begin(AppConfig &c, PageManager &p, SkClient &s, SaveFunction save) {
     server.on("/api/state", HTTP_GET, handleState);
     server.on("/api/button", HTTP_POST, handleButton);
     server.on("/api/light", HTTP_POST, handleLight);
+    server.on("/api/anchor", HTTP_POST, handleAnchor);
     server.on("/api/page", HTTP_POST, []() {
         pm->gotoPage(server.arg("n").toInt());
         server.send(200, "text/plain", "ok");

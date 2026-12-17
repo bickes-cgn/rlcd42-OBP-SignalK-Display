@@ -66,6 +66,16 @@ td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
     <div class="row" style="margin:6px 0"><b>Displaylicht</b><button class="sm" id="lBtn" onclick="light('on=toggle')">An/Aus</button><button class="sm" onclick="light('step=-1')">&minus;</button><span id="lTxt" class="mute" style="min-width:70px;text-align:center"></span><button class="sm" onclick="light('step=1')">+</button></div>
     <div class="mute">KEY bl&auml;ttert durch die Seiten, BOOT durch die Men&uuml;punkte der Seite; BOOT lang l&ouml;st den gew&auml;hlten Punkt aus. Ohne Tastendruck wird die Auswahl nach 10 s aufgehoben.</div>
   </div>
+  <div class="card" id="anchorCard" style="display:none"><b>Anker</b>
+    <div id="anchorLocal" style="display:none;margin-top:6px">
+      <div class="row"><span>Ankerwache (Ger&auml;t):</span><span id="aLocTxt" class="mute"></span></div>
+      <div class="row" style="margin-top:6px"><button class="sm" id="aDrop" onclick="anchor('cmd=drop')">Anker werfen</button><button class="sm warn" id="aRaise" onclick="if(confirm('Anker lichten und Wache beenden?'))anchor('cmd=raise')">Anker lichten</button>
+        <span class="mute">Radius</span><button class="sm" onclick="anchor('step=-1')">&minus;</button><span id="aRad" style="min-width:50px;text-align:center"></span><button class="sm" onclick="anchor('step=1')">+</button></div>
+      <div class="mute">&bdquo;Anker werfen&ldquo; speichert die aktuelle Position als Ankerpunkt &ndash; am besten dr&uuml;cken, wenn das Boot &uuml;ber dem Anker steht.</div>
+    </div>
+    <div id="anchorSk" style="display:none;margin-top:6px"><div class="row"><span>Signal-K-Ankeralarm:</span><span id="aSkTxt" class="mute"></span></div></div>
+    <div class="row" style="margin-top:6px"><button class="sm pri" id="aAck" style="display:none" onclick="anchor('cmd=ack')">Alarm quittieren</button></div>
+  </div>
   <div id="pageList"></div>
   <button onclick="addPage()">+ Seite hinzuf&uuml;gen</button>
 </section>
@@ -136,6 +146,10 @@ var SETTINGS=[
  {k:"homeLAT",l:"Heimathafen Breite (Grad, für Sonnenzeiten ohne GPS)",n:0.00001},
  {k:"homeLON",l:"Heimathafen Länge (Grad)",n:0.00001}];
 var SENSORS=[["batteryVoltage","Batterie Spannung"],["batteryCurrent","Batterie Strom"],["solarVoltage","Solar Spannung"],["solarCurrent","Solar Strom"],["generatorVoltage","Generator Spannung"],["generatorCurrent","Generator Strom"],["airTemperature","Lufttemperatur"],["airPressure","Luftdruck"],["airHumidity","Luftfeuchte"],["rotationAngle","Kielwinkel (KeelPosition)"]];
+var PAGE_HINTS={
+ AnchorWatch:"Ankerwache, die das Gerät selbst rechnet: Anker werfen und Radius auf der Seite (Menütasten DROP/RAISE, R −, R +) oder oben in der Karte „Anker“. Der Alarm läuft auch, wenn eine andere Seite gezeigt wird; bei Alarm springt das Display auf diese Seite, jede Taste schaltet den Ton für 3 Minuten ab.",
+ AnchorSignalK:"Zeigt den Ankeralarm des Signal-K-Plugins „Anchor Alarm“ (navigation.anchor.*); den Anker setzen Sie in der App des Plugins. Das Gerät piept zusätzlich, wenn der Abstand größer als der Radius des Plugins ist.",
+ Light:"Displaylicht an GPIO17 (LED-Leiste über MOSFET): Menütasten ON/OFF, −, +."};
 var PAGE_DEFAULTS={PowerHistory:["xdrBatSOC","xdrBatA","xdrSolV"]};
 var FLUIDS=["Diesel","Wasser","Grauwasser","Lebendwasser","Öl","Schwarzwasser","Benzin"];
 function $(id){return document.getElementById(id)}
@@ -174,6 +188,7 @@ function renderPages(){
   if(p.type=="PowerHistory"){p.options=p.options||{range:"4h"};
    card.appendChild(el("div",{cls:"row",style:"margin-top:8px"},[el("label",{text:"Zeitraum beim Start"}),sel([["1h","1 Stunde"],["4h","4 Stunden"],["8h","8 Stunden"],["24h","24 Stunden"]],p.options.range,function(v){p.options.range=v;touch()})]));
    card.appendChild(el("div",{cls:"mute",style:"margin-top:6px",text:"Drei Verlaufsdiagramme, z. B. Ladezustand (BatSOC), Batteriestrom (BatA) und Solarpanel-Spannung (SolV). Die Signal-K-Pfade stehen unter „Werte“. Auf dem Gerät schaltet die erste Menütaste den Zeitraum um. Der Verlauf beginnt nach jedem Neustart leer. Mit \u201eSimulationsdaten anzeigen\u201c (Einstellungen) zeigt die Seite Demowerte mit 4 Stunden Vorlauf."}))}
+  if(PAGE_HINTS[p.type])card.appendChild(el("div",{cls:"mute",style:"margin-top:6px",text:PAGE_HINTS[p.type]}));
   if(m.fixed&&m.fixed.length)card.appendChild(el("div",{cls:"mute",style:"margin-top:6px",text:"Feste Werte dieser Seite: "+m.fixed.join(", ")}));
   box.appendChild(card)});
 }
@@ -235,6 +250,15 @@ function renderSettings(){
 
 // ---- Status / Display ----
 function light(q){post("/api/light?"+q).then(function(){setTimeout(refresh,250)})}
+function anchor(q){post("/api/anchor?"+q).then(function(){setTimeout(refresh,250)}).catch(function(e){say("Anker: "+e.message,1)})}
+var ASTATE={OFF:"aus",WATCH:"Wache","ALARM":"ALARM","NO GPS":"KEIN GPS"};
+function anchorText(w){var t=ASTATE[w.state]||w.state;if(w.dist!==undefined)t+=" – Abstand "+Math.round(w.dist)+" m";if(w.radius!==undefined)t+=", Radius "+Math.round(w.radius)+" m";if(w.set)t+=", max. "+Math.round(w.max)+" m";return t}
+function showAnchor(a){$("anchorCard").style.display=a?"":"none";if(!a)return;
+ $("anchorLocal").style.display=a.local?"":"none";$("anchorSk").style.display=a.signalk?"":"none";
+ if(a.local){$("aLocTxt").textContent=anchorText(a.local);$("aRad").textContent=Math.round(a.local.radius)+" m";$("aDrop").style.display=a.local.set?"none":"";$("aRaise").style.display=a.local.set?"":"none"}
+ if(a.signalk)$("aSkTxt").textContent=a.signalk.set?anchorText(a.signalk):"kein Anker gesetzt (im Plugin setzen)";
+ $("aAck").style.display=a.sounding?"":"none";
+ $("anchorCard").style.borderColor=a.sounding?"var(--warn)":""}
 function btn(b,l){post("/api/button?b="+b+"&long="+l).then(function(){setTimeout(refresh,250)})}
 function refresh(){
  return get("/api/state").then(function(s){state=s;
@@ -243,6 +267,7 @@ function refresh(){
   $("statusBox").innerHTML="";[["Firmware",s.sys.version],["Laufzeit",Math.floor(s.sys.uptime/3600)+" h "+Math.floor(s.sys.uptime/60)%60+" min"],["IP",s.wifi.ip||"-"],["Signalstärke",s.wifi.rssi+" dBm"],["Signal K",(s.sk.server||"-")+" – "+s.sk.state+" ("+s.sk.rx+" Nachrichten)"],["Freier Speicher",Math.round(s.sys.heap/1024)+" kB"],["Akku",s.sys.battery>2.5?s.sys.battery.toFixed(2)+" V":"nicht vorhanden"],["Sensor an Bord",s.sys.temp===null?"-":s.sys.temp.toFixed(1)+" °C, "+Math.round(s.sys.hum)+" %"]].forEach(function(r){$("statusBox").appendChild(el("div",{text:r[0]+": "+r[1]}))});
   var k=$("keys");k.innerHTML="";s.keys.forEach(function(label,i){var t=(label=="#LEFT"||label=="#RIGHT")?"":label;k.appendChild(el("button",{cls:s.softkey==i+1?"sel":"",text:t,onclick:function(){if(label&&label!="#LEFT"&&label!="#RIGHT")post("/api/softkey?k="+(i+1)).then(function(){setTimeout(refresh,250)})}}))});
   if(s.light){$("lTxt").textContent=s.light.on?Math.round(s.light.level*100/s.light.levels)+" %":"aus";$("lBtn").textContent=s.light.on?"Ausschalten":"Einschalten"}
+  showAnchor(s.anchor);
   if($("pages").className=="on")$("screen").src="/screen.bmp?t="+Date.now();
   showLive()}).catch(function(){$("cWifi").className="chip bad";$("cWifi").textContent="keine Verbindung"})
 }

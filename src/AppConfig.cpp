@@ -56,6 +56,11 @@ static const DefaultValue defaultValues[] = {
     {"xdrBatA", "electrical.batteries.house.current", "formatXdr:I:A", 1},
     {"xdrBatSOC", "electrical.batteries.house.capacity.stateOfCharge", "formatXdr:V:P", 100},
     {"xdrSolV", "electrical.solar.1.panelVoltage|electrical.solar.1.voltage", "formatXdr:U:V", 1}, // panel side of the charger
+    // anchor of the Signal K plugin "Anchor Alarm" (page AnchorSignalK)
+    {"AnchorLat", "navigation.anchor.position#latitude", "formatLatitude", 1},
+    {"AnchorLon", "navigation.anchor.position#longitude", "formatLongitude", 1},
+    {"AnchorRadius", "navigation.anchor.maxRadius", "formatDepth", 1},
+    {"AnchorDist", "navigation.anchor.currentRadius", "formatDepth", 1},
     {"xdrFuel", "tanks.fuel.0.currentLevel", "formatXdr:V:P", 100},
     {"xdrWater", "tanks.freshWater.0.currentLevel", "formatXdr:V:P", 100},
 };

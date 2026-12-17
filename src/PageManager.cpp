@@ -1,6 +1,7 @@
 #include "PageManager.h"
 #include <ArduinoJson.h>
 #include "ValueHistory.h"
+#include "Anchor.h"
 
 SystemInfo systemInfo;
 
@@ -34,7 +35,8 @@ extern PageDescription registerPageOneValue, registerPageTwoValues, registerPage
     registerPageBME280, registerPageRudderPosition, registerPageKeelPosition, registerPageBattery,
     registerPageBattery2, registerPageRollPitch, registerPageSolar, registerPageGenerator,
     registerPageXTETrack, registerPageFluid, registerPageSkyView, registerPageAutopilot,
-    registerPageWeather, registerPagePowerHistory, registerPageLight, registerPageSystemSK;
+    registerPageWeather, registerPagePowerHistory, registerPageLight, registerPageAnchorWatch,
+    registerPageAnchorSignalK, registerPageSystemSK;
 
 static std::vector<PageDescription *> &allPages() {
     static std::vector<PageDescription *> list = {
@@ -45,7 +47,7 @@ static std::vector<PageDescription *> &allPages() {
         &registerPageKeelPosition, &registerPageRollPitch, &registerPageClock, &registerPageWeather,
         &registerPageBME280, &registerPageVoltage, &registerPageBattery, &registerPageBattery2,
         &registerPageSolar, &registerPageGenerator, &registerPagePowerHistory, &registerPageFluid, &registerPageSkyView,
-        &registerPageLight, &registerPageWhite};
+        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageLight, &registerPageWhite};
     return list;
 }
 
@@ -156,6 +158,28 @@ void PageManager::begin() {
         ps.parameters.hstryBuffers = hstry;
         hstry->addBuffer("SOG", smoothCharts);
         pages.push_back(ps);
+    }
+
+    // anchor watch in the background, as soon as one of the anchor pages is configured
+    bool anchorLocal = false, anchorSk = false;
+    for (auto &ps : pages) {
+        if (ps.parameters.pageName == "AnchorWatch") anchorLocal = true;
+        if (ps.parameters.pageName == "AnchorSignalK") anchorSk = true;
+    }
+    if (anchorLocal || anchorSk) {
+        Anchor::Inputs in;
+        in.lat = boatValues.findValueOrCreate("LAT");
+        in.lon = boatValues.findValueOrCreate("LON");
+        in.hdt = boatValues.findValueOrCreate("HDT");
+        in.dbt = boatValues.findValueOrCreate("DBT");
+        in.aws = boatValues.findValueOrCreate("AWS");
+        if (anchorSk) {
+            in.skLat = boatValues.findValueOrCreate("AnchorLat");
+            in.skLon = boatValues.findValueOrCreate("AnchorLon");
+            in.skRadius = boatValues.findValueOrCreate("AnchorRadius");
+            in.skDist = boatValues.findValueOrCreate("AnchorDist");
+        }
+        Anchor::begin(in, anchorLocal, anchorSk, config.getBool(config.useSimuData, false));
     }
 
     // demo data for the PowerHistory page, with some hours of history already recorded
@@ -315,6 +339,17 @@ void PageManager::loop() {
     hstry->handleHstryBufs(config.getBool(config.useSimuData, false), commonData);
     updateSensors(now);
     valueHistory.sample(now);
+    Anchor::loop(now);
+    String jump = Anchor::takeJumpRequest();   // new anchor alarm: show its page
+    if (jump.length()) {
+        for (size_t i = 0; i < pages.size(); i++) {
+            if (pages[i].parameters.pageName == jump) {
+                showSystemPage(false);
+                gotoPage(i);
+                break;
+            }
+        }
+    }
     commonData.data.actpage = pageNumber + 1;
     commonData.data.maxpage = pages.size();
     if (time->valid && date->valid && lat->valid && lon->valid) {
@@ -422,6 +457,13 @@ String PageManager::sendSoftkey(int key) {
 //   BOOT long : press the selected menu item
 // The selection is cleared after 10 s without a button press.
 void PageManager::button(ButtonEvent ev) {
+    if (Anchor::sounding()) {
+        // first press while the anchor alarm sounds only silences it
+        Anchor::acknowledge();
+        forceDraw = true;
+        keypressed = true;
+        return;
+    }
     forceDraw = true;
     keypressed = true;
     if (keyBeep) {

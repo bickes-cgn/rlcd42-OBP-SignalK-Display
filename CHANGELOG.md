@@ -5,6 +5,21 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.3.0 – 2026-12-17
+
+- Neue Seite **AnchorWatch**: Ankerwache, die das Gerät selbst rechnet. Anker werfen/lichten und
+  Alarmradius auf der Seite (DROP/RAISE, R −, R +) oder in der Weboberfläche; Ankerpunkt und Radius
+  bleiben nach einem Neustart erhalten
+- Neue Seite **AnchorSignalK**: zeigt den Ankeralarm des Signal-K-Plugins „Anchor Alarm“
+  (`navigation.anchor.position`, `maxRadius`, `currentRadius`) und piept zusätzlich
+- Beide: Kreisdarstellung Norden oben mit Alarmradius, Spur der letzten 2 h, Boot nach Steuerkurs,
+  Abstand, größter Abstand, Peilung zum Anker, Tiefe, Wind
+- Alarm läuft im Hintergrund: Ton alle 2 s, Display springt auf die Ankerseite, jede Taste schaltet
+  den Ton für 3 min ab; Alarm auch bei GPS-Ausfall (30 s ohne Position)
+- Demowerte bei „Simulationsdaten anzeigen“, solange der Server keine Position liefert
+- Weboberfläche: Karte „Anker“ im Reiter Seiten, Hinweise zu einzelnen Seitentypen
+- Versionierung mit CHANGELOG und git-Tags
+
 ## 0.2.0 – 2026-12-17
 
 - Töne über den Lautsprecher (ES8311), Tastenton, Lautstärke einstellbar

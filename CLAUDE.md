@@ -27,6 +27,7 @@ Kommunikation mit dem Nutzer auf Deutsch.
   - Flashen: `... pio.exe run -t upload` (Board per USB-C; COM-Port wird automatisch gefunden)
   - Log: `... pio.exe device monitor` (blockiert; vor einem Upload beenden)
   - Update über WLAN (funktioniert, 2026-12-17): nach dem Bauen
+    (falls `rlcd42.local` nicht aufgelöst wird: IP des Geräts, z. B. aus der Systemseite)
     `curl -F "firmware=@.pio/build/rlcd42/firmware.bin" http://rlcd42.local/update`
   - `... pio.exe run -e rlcd42-ota -t upload` scheitert mit „No response from device“: die Windows-Firewall
     blockiert die Rückverbindung des Geräts zum PC. Firewall nicht ohne Rückfrage ändern.
@@ -56,6 +57,9 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 - `src/RlcdPanel.*` – ST7305-Treiber (Init-Sequenz nach Waveshare-Beispiel, auf dem Board geprüft)
 - `src/Buttons.h` – Tastenabfrage kurz/lang in eigener Task. Bedienung: KEY kurz = nächste Seite,
   KEY lang = Systemseite, BOOT kurz = nächster Menüpunkt, BOOT lang = auslösen
+- `src/Anchor.*` – Ankerwache im Hintergrund (lokal und Signal-K-Plugin), Alarmton, Spur, Demo;
+  `src/AnchorDraw.*` gemeinsame Zeichnung; Seiten `src/PageAnchorWatch.cpp`, `src/PageAnchorSignalK.cpp`;
+  Weboberfläche: /api/anchor (cmd=drop|raise|ack, radius, step)
 - `src/Light.*` + `src/PageLight.cpp` – Displaylicht an GPIO17: an/aus, 10 Stufen mit Gamma 2.2, Zustand im
   FRAM-Ersatz (0x10/0x11); Seite „Light“ (Menütasten ON/OFF, -, +), Weboberfläche: /api/light
 - `src/Audio.*` – Töne über ES8311 (Registerfolge nach esp_codec_dev), `buzzer()` der Seiten
@@ -98,6 +102,7 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
    OTA-Update und Signal-K-Verbindung (Systemseite: KEY lang) auf dem Board prüfen.
 4. Seite PowerHistory: Darstellung mit Demowerten auf dem Board geprüft (2026-12-17);
    mit echten Signal-K-Werten noch prüfen.
+6. Ankerseiten mit echtem GPS und dem Signal-K-Plugin „Anchor Alarm“ prüfen (bisher nur Demowerte).
 5. Displaylicht: Software fertig und auf dem Board geprüft (2026-12-17), LED-Leiste mit MOSFET
    noch nicht angeschlossen. Geplant: externe Taster auf GPIO44/43 für das
    wasserdichte Gehäuse.
