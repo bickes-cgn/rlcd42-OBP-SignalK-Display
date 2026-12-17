@@ -71,7 +71,8 @@ private:
     Page *sysPage = nullptr;
     PageData sysParams;
     GwApi::BoatValue *date = nullptr, *time = nullptr, *lat = nullptr, *lon = nullptr, *hdop = nullptr;
-    GwApi::BoatValue *aws = nullptr, *maxAws = nullptr;
+    GwApi::BoatValue *aws = nullptr, *maxAws = nullptr, *tws = nullptr, *maxTws = nullptr;
+    static const int MAX_KEY = 5;  // key 6: maximum wind on the wind pages
     // values of the power and environment pages (the OBP60 reads them from I2C sensors)
     struct SensorValue { double value = 0; bool valid = false; };
     SensorValue sBatV, sBatA, sSolV, sSolA, sGenV, sGenA, sAirT, sAirP, sAirH, sRot;
@@ -100,6 +101,9 @@ private:
     int nextSelectable(int from) const;
     void activatePage();
     void handleKeyCode(int code);
+    bool isWindPage() const;
+    void addPageKeys();          // keys the firmware adds to OBP60 pages (MAX on the wind pages)
+    void resetMaxWind();
     void updateSensors(unsigned long now);
     void draw();
 };

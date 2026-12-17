@@ -5,7 +5,7 @@
 #include <vector>
 #include <map>
 
-#define FW_VERSION "0.6.2" // see CHANGELOG.md; every version gets the git tag vX.Y.Z
+#define FW_VERSION "0.7.0" // see CHANGELOG.md; every version gets the git tag vX.Y.Z
 #define MAX_PAGES 30      // pages the device will show
 #define MAX_PAGE_VALUES 6 // user selectable values of one page
 

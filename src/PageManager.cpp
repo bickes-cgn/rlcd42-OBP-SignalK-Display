@@ -200,7 +200,9 @@ void PageManager::begin() {
     aws = boatValues.findValueOrCreate("AWS");
     maxAws = boatValues.findValueOrCreate("MaxAws");
     maxAws->setFormat("formatKnots");
-    boatValues.findValueOrCreate("MaxTws")->setFormat("formatKnots");
+    tws = boatValues.findValueOrCreate("TWS");
+    maxTws = boatValues.findValueOrCreate("MaxTws");
+    maxTws->setFormat("formatKnots");
     commonData.time = time;
     commonData.date = date;
 
@@ -362,14 +364,9 @@ void PageManager::loop() {
             isDemoSky = false;
         }
     }
-    if (aws->valid && (!maxAws->valid || aws->value > maxAws->value)) {
-        maxAws->value = aws->value;
-        maxAws->valid = true;
-    }
     status.skRx = store.rxMessages;
     commonData.status = status;
     trueWind->handleWinds(config.getBool(config.calcTrueWnds, false));
-    trueWind->setMaxWs();
     hstry->handleHstryBufs(config.getBool(config.useSimuData, false), commonData);
     updateSensors(now);
     valueHistory.sample(now);
@@ -383,6 +380,15 @@ void PageManager::loop() {
                 gotoPage(i);
                 break;
             }
+        }
+    }
+    // maximum wind since the last reset (key MAX on the wind pages); WindUtils::setMaxWs()
+    // is not used, its maximum cannot be reset. Here, after Anchor::loop(): its demo sets AWS
+    for (int i = 0; i < 2; i++) {
+        GwApi::BoatValue *v = i == 0 ? aws : tws, *m = i == 0 ? maxAws : maxTws;
+        if (v->valid && (!m->valid || v->value > m->value)) {
+            m->value = v->value;
+            m->valid = true;
         }
     }
     commonData.data.actpage = pageNumber + 1;
@@ -417,6 +423,7 @@ void PageManager::draw() {
     bool header = ps.description && ps.description->header;
     if (header) displayHeader(commonData, date, time, hdop);
     activatePage();
+    addPageKeys();
     if (menuActive && menuKey >= 0) commonData.keydata[menuKey].selected = true;
     if (header) displayFooter(commonData);
     int ret = ps.page->displayPage(ps.parameters);
@@ -472,9 +479,39 @@ void PageManager::showSystemPage(bool on) {
 // key codes as in the OBP60: 1..6 = soft keys, 9 = next page, 10 = previous page
 void PageManager::handleKeyCode(int code) {
     if (pages.empty()) return;
+    if (code == MAX_KEY + 1 && isWindPage()) {
+        resetMaxWind();
+        return;
+    }
     int rest = pages[pageNumber].page->handleKey(code);
     if (rest == 9 || rest == 4) gotoPage(pageNumber + 1);
     if (rest == 10 || rest == 3) gotoPage(pageNumber - 1);
+    addPageKeys(); // the page may have set up its keys again
+}
+
+// --- maximum wind on the wind pages ---------------------------------------------
+// One maximum for all wind pages (apparent wind, the value every wind sensor gives),
+// shown on the free key 6 of these pages; pressing that key sets it back.
+bool PageManager::isWindPage() const {
+    if (systemPage || pages.empty()) return false;
+    const String &name = pages[pageNumber].parameters.pageName;
+    return name == "Wind" || name == "WindPlot" || name == "WindRose" || name == "WindRoseFlex";
+}
+
+void PageManager::addPageKeys() {
+    if (!isWindPage()) return;
+    String label = "MAX --"; // key width: 7 characters already touch the separator
+    // the shown text is in the wind unit of the settings (FormattedData::value stays in m/s)
+    if (maxAws->valid) label = "MAX " + String((int)lround(formatValue(maxAws, commonData, true).svalue.toFloat()));
+    commonData.keydata[MAX_KEY].label = label;
+}
+
+void PageManager::resetMaxWind() {
+    maxAws->valid = false;
+    maxAws->value = 0;
+    maxTws->valid = false;
+    maxTws->value = 0;
+    forceDraw = true;
 }
 
 String PageManager::sendSoftkey(int key) {

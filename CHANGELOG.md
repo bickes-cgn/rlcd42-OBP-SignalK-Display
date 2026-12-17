@@ -5,6 +5,16 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.7.0 – 2026-12-17
+
+- Windseiten (Wind, WindPlot, WindRose, WindRoseFlex): gemeinsamer Max-Wert des scheinbaren Winds
+  auf Taste 6 der Fußzeile („MAX 14“, ganze Zahl in der eingestellten Windeinheit). Taste wählen
+  (Links kurz) und auslösen (Links lang) setzt ihn zurück; der Wert gilt für alle Windseiten und
+  läuft auch weiter, wenn eine andere Seite gezeigt wird (nach Neustart leer)
+- Max-Werte AWS/TWS rechnet die Firmware selbst; die OBP60-Funktion ließ sich nicht zurücksetzen
+- Ankeralarm im Hintergrund erneut geprüft: löst aus und springt auf die Ankerseite, auch wenn
+  gerade eine andere Seite gezeigt wird
+
 ## 0.6.2 – 2026-12-17
 
 - Tastentöne angenehmer: 1200 Hz (vorher 2500), Auslösen 1600 Hz, Fehler 600 Hz, 50 ms mit

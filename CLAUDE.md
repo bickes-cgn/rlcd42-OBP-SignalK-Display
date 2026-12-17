@@ -71,7 +71,8 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
   läuft über `buzzerHook`
 - `src/SkClient.*` – WebSocket zum Signal-K-Server in eigener Task
 - `src/SkValues.*` – Pfadzuordnung, Delta-Auswertung, Abo-Nachricht (thread-sicher)
-- `src/PageManager.*` – Seiten aufbauen, zeichnen, Navigation; `src/PageSystemSK.cpp` Systemseite
+- `src/PageManager.*` – Seiten aufbauen, zeichnen, Navigation; `addPageKeys()` ergänzt Tasten auf
+  OBP60-Seiten ohne deren Code zu ändern (Windseiten: Taste 6 = MAX, Rücksetzen in `handleKeyCode`); `src/PageSystemSK.cpp` Systemseite
 - `src/PagePowerHistory.cpp` + `src/ValueHistory.*` – Seite „PowerHistory“: drei Werte als Verlauf
   über 1 h/4 h/8 h/24 h (je 360 Mittelwerte, nur im RAM, nach Neustart leer); Menütaste 1 = Zeitraum;
   mit „useSimuData“ Demo-Modell (Solar, Verbraucher, SOC) mit 4 h Vorlauf
