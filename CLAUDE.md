@@ -102,7 +102,8 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 
 1. Display: auf dem Board geprüft (2026-12-17). Referenz bei späteren Problemen:
    https://github.com/waveshareteam/ESP32-S3-RLCD-4.2, `examples/arduino/examples/07_Audio_Test/display_bsp.cpp`.
-2. Ton: ES8311-Ansteuerung mit dem Legacy-I²S-Treiber (Arduino-Core 2.0.x) ist ungetestet.
+2. Ton: ES8311 auf dem Board geprüft (2026-12-17): Ankeralarm und Tastentöne hörbar. Kurze Töne brauchen
+   die Anlaufzeit des Verstärkers (`AMP_STARTUP_MS` in `src/Audio.cpp`, 80 ms; 10 ms waren zu kurz).
 3. Neue Tastenbelegung, neuer WLAN-Rückfall (Systemseite automatisch, Pause bei Handy im AP),
    OTA-Update und Signal-K-Verbindung (Systemseite: KEY lang) auf dem Board prüfen.
 4. Seite PowerHistory: Darstellung mit Demowerten auf dem Board geprüft (2026-12-17);
