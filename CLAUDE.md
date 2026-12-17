@@ -7,7 +7,7 @@ Kommunikation mit dem Nutzer auf Deutsch.
 
 ## Stand
 
-- Version 0.1.0. Seiten, Signal-K-Auswertung, Tastenlogik und Weboberfläche wurden auf einem
+- Versionen: siehe `CHANGELOG.md`. Version 0.1.0: Seiten, Signal-K-Auswertung, Tastenlogik und Weboberfläche wurden auf einem
   Linux-PC im Simulator gebaut und getestet (`tools/sim`).
 - 2026-12-16: Erster ESP32-Bau mit PlatformIO ohne Fehler und Warnungen
   (RAM 20 %, Flash 25 %), per USB-C (COM5) geflasht.
@@ -77,8 +77,11 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
   `OBPRingBuffer.tpp`, `movingAvg.*`, `Graphics.*`, `fonts/`, `images/`).
   Kompilierfehler dort über die Ersatz-Header lösen (`GwApi.h`, `OBP60Extensions.h`,
   `GwSynchronized.h` usw.) oder in `src/`. Jede Änderung an `lib/obp60` in `UPSTREAM.md` vermerken.
+- Versionierung (SemVer): neue Seite/Funktion = MINOR, Fehlerbehebung = PATCH. Bei jeder Version
+  `FW_VERSION` in `src/AppConfig.h` erhöhen, Eintrag in `CHANGELOG.md`, Commit mit Tag `vX.Y.Z`,
+  `git push --follow-tags`. Zwischenstände ohne neue Nummer nur bei unfertiger Arbeit.
 - Nach Änderungen an `web/index.html`: `python tools/embed_html.py` ausführen
-  (erzeugt `src/web_index.h`).
+  (erzeugt `src/web_index.h`). Python: `$env:USERPROFILE\.platformio\penv\Scripts\python.exe`
 - Nach jedem erfolgreichen Schritt mit aussagekräftiger Nachricht committen und gleich nach GitHub
   pushen (`git push`; Remote `origin` = privates Repo bickes-cgn/rlcd42-OBP-SignalK-Display, Zweig master).
 - Dateien, die an den Nutzer gehen (Zip usw.), mit Datum/Uhrzeit im Namen:
