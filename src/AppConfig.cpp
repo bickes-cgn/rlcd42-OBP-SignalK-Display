@@ -55,6 +55,7 @@ static const DefaultValue defaultValues[] = {
     {"xdrBatV", "electrical.batteries.house.voltage", "formatXdr:U:V", 1},
     {"xdrBatA", "electrical.batteries.house.current", "formatXdr:I:A", 1},
     {"xdrBatSOC", "electrical.batteries.house.capacity.stateOfCharge", "formatXdr:V:P", 100},
+    {"xdrSolV", "electrical.solar.1.panelVoltage|electrical.solar.1.voltage", "formatXdr:U:V", 1}, // panel side of the charger
     {"xdrFuel", "tanks.fuel.0.currentLevel", "formatXdr:V:P", 100},
     {"xdrWater", "tanks.freshWater.0.currentLevel", "formatXdr:V:P", 100},
 };

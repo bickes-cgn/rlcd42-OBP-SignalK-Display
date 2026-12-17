@@ -1,5 +1,6 @@
 #include "PageManager.h"
 #include <ArduinoJson.h>
+#include "ValueHistory.h"
 
 SystemInfo systemInfo;
 
@@ -33,7 +34,7 @@ extern PageDescription registerPageOneValue, registerPageTwoValues, registerPage
     registerPageBME280, registerPageRudderPosition, registerPageKeelPosition, registerPageBattery,
     registerPageBattery2, registerPageRollPitch, registerPageSolar, registerPageGenerator,
     registerPageXTETrack, registerPageFluid, registerPageSkyView, registerPageAutopilot,
-    registerPageWeather, registerPageSystemSK;
+    registerPageWeather, registerPagePowerHistory, registerPageSystemSK;
 
 static std::vector<PageDescription *> &allPages() {
     static std::vector<PageDescription *> list = {
@@ -43,7 +44,7 @@ static std::vector<PageDescription *> &allPages() {
         &registerPageXTETrack, &registerPageCurrent, &registerPageDST810, &registerPageRudderPosition,
         &registerPageKeelPosition, &registerPageRollPitch, &registerPageClock, &registerPageWeather,
         &registerPageBME280, &registerPageVoltage, &registerPageBattery, &registerPageBattery2,
-        &registerPageSolar, &registerPageGenerator, &registerPageFluid, &registerPageSkyView,
+        &registerPageSolar, &registerPageGenerator, &registerPagePowerHistory, &registerPageFluid, &registerPageSkyView,
         &registerPageWhite};
     return list;
 }
@@ -134,6 +135,9 @@ void PageManager::begin() {
         }
         if (pc.type == "OneValue" || pc.type == "TwoValues" || pc.type == "WindPlot" || pc.type == "Weather") {
             for (auto pVal : ps.parameters.values) hstry->addBuffer(pVal->getName(), smoothCharts);
+        }
+        if (pc.type == "PowerHistory") {
+            for (int uid = 0; uid < description->userParam; uid++) valueHistory.track(ps.parameters.values[uid]);
         }
         if (pc.type == "SkyView") needSats = true;
         ps.parameters.hstryBuffers = hstry;
@@ -305,6 +309,7 @@ void PageManager::loop() {
     trueWind->setMaxWs();
     hstry->handleHstryBufs(config.getBool(config.useSimuData, false), commonData);
     updateSensors(now);
+    valueHistory.sample(now);
     commonData.data.actpage = pageNumber + 1;
     commonData.data.maxpage = pages.size();
     if (time->valid && date->valid && lat->valid && lon->valid) {

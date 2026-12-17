@@ -57,6 +57,8 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 - `src/SkClient.*` – WebSocket zum Signal-K-Server in eigener Task
 - `src/SkValues.*` – Pfadzuordnung, Delta-Auswertung, Abo-Nachricht (thread-sicher)
 - `src/PageManager.*` – Seiten aufbauen, zeichnen, Navigation; `src/PageSystemSK.cpp` Systemseite
+- `src/PagePowerHistory.cpp` + `src/ValueHistory.*` – Seite „PowerHistory“: drei Werte als Verlauf
+  über 1 h/4 h/8 h/24 h (je 360 Mittelwerte, nur im RAM, nach Neustart leer); Menütaste 1 = Zeitraum
 - `src/AppConfig.*` – Konfiguration als JSON (`/config.json` auf LittleFS)
 - `src/WebUI.*` – Webserver; Oberfläche in `web/index.html`
 - `lib/obp60/` – OBP60-Seiten und Hilfsfunktionen; Herkunft in `lib/obp60/UPSTREAM.md`
@@ -83,5 +85,7 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 2. Ton: ES8311-Ansteuerung mit dem Legacy-I²S-Treiber (Arduino-Core 2.0.x) ist ungetestet.
 3. Neue Tastenbelegung, neuer WLAN-Rückfall (Systemseite automatisch, Pause bei Handy im AP),
    OTA-Update und Signal-K-Verbindung (Systemseite: KEY lang) auf dem Board prüfen.
-4. Geplant: Streiflicht (PWM auf GPIO17) und externe Taster auf GPIO44/43 für das
+4. Neue Seite PowerHistory (SOC, Batteriestrom, Solarpanel-Spannung) auf dem Board prüfen;
+   Darstellung wurde noch nicht angesehen (kein Simulator unter Windows).
+5. Geplant: Streiflicht (PWM auf GPIO17) und externe Taster auf GPIO44/43 für das
    wasserdichte Gehäuse.

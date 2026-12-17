@@ -132,6 +132,7 @@ var SETTINGS=[
  {k:"homeLAT",l:"Heimathafen Breite (Grad, für Sonnenzeiten ohne GPS)",n:0.00001},
  {k:"homeLON",l:"Heimathafen Länge (Grad)",n:0.00001}];
 var SENSORS=[["batteryVoltage","Batterie Spannung"],["batteryCurrent","Batterie Strom"],["solarVoltage","Solar Spannung"],["solarCurrent","Solar Strom"],["generatorVoltage","Generator Spannung"],["generatorCurrent","Generator Strom"],["airTemperature","Lufttemperatur"],["airPressure","Luftdruck"],["airHumidity","Luftfeuchte"],["rotationAngle","Kielwinkel (KeelPosition)"]];
+var PAGE_DEFAULTS={PowerHistory:["xdrBatSOC","xdrBatA","xdrSolV"]};
 var FLUIDS=["Diesel","Wasser","Grauwasser","Lebendwasser","Öl","Schwarzwasser","Benzin"];
 function $(id){return document.getElementById(id)}
 function el(tag,attrs,kids){var e=document.createElement(tag);for(var a in attrs||{}){if(a=="text")e.textContent=attrs[a];else if(a.slice(0,2)=="on")e[a]=attrs[a];else if(a=="cls")e.className=attrs[a];else e.setAttribute(a,attrs[a])}(kids||[]).forEach(function(k){e.appendChild(k)});return e}
@@ -154,7 +155,8 @@ function renderPages(){
   while(p.values.length<m.values)p.values.push("");
   var head=el("div",{cls:"row"},[
    el("span",{cls:"num",text:String(i+1)}),
-   sel(types,p.type,function(v){p.type=v;p.values=(p.values||[]).slice(0,(pageMeta(v)||{values:0}).values);if(v!="Fluid")delete p.options;touch();renderPages()}),
+   sel(types,p.type,function(v){p.type=v;p.values=(p.values||[]).slice(0,(pageMeta(v)||{values:0}).values);delete p.options;
+    if(PAGE_DEFAULTS[v])p.values=PAGE_DEFAULTS[v].map(function(n){return cfg.values.some(function(x){return x.name==n})?n:""});touch();renderPages()}),
    el("button",{cls:"sm",text:"↑",title:"nach oben",onclick:function(){move(i,-1)}}),
    el("button",{cls:"sm",text:"↓",title:"nach unten",onclick:function(){move(i,1)}}),
    el("button",{cls:"sm",text:"Zeigen",onclick:function(){post("/api/page?n="+i).then(refresh)}}),
@@ -165,6 +167,9 @@ function renderPages(){
    card.appendChild(g)}
   if(p.type=="Fluid"){p.options=p.options||{fluid:"0"};
    card.appendChild(el("div",{cls:"row",style:"margin-top:8px"},[el("label",{text:"Tankinhalt"}),sel(FLUIDS.map(function(f,n){return [String(n),f]}),p.options.fluid,function(v){p.options.fluid=v;touch()})]))}
+  if(p.type=="PowerHistory"){p.options=p.options||{range:"4h"};
+   card.appendChild(el("div",{cls:"row",style:"margin-top:8px"},[el("label",{text:"Zeitraum beim Start"}),sel([["1h","1 Stunde"],["4h","4 Stunden"],["8h","8 Stunden"],["24h","24 Stunden"]],p.options.range,function(v){p.options.range=v;touch()})]));
+   card.appendChild(el("div",{cls:"mute",style:"margin-top:6px",text:"Drei Verlaufsdiagramme, z. B. Ladezustand (BatSOC), Batteriestrom (BatA) und Solarpanel-Spannung (SolV). Die Signal-K-Pfade stehen unter „Werte“. Auf dem Gerät schaltet die erste Menütaste den Zeitraum um. Der Verlauf beginnt nach jedem Neustart leer."}))}
   if(m.fixed&&m.fixed.length)card.appendChild(el("div",{cls:"mute",style:"margin-top:6px",text:"Feste Werte dieser Seite: "+m.fixed.join(", ")}));
   box.appendChild(card)});
 }
