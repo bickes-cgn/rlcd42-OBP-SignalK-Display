@@ -111,6 +111,7 @@ static const DefaultSetting defaultSettings[] = {
     {"flashLED", "Off"},
     {"buzzerPower", "50"},       // speaker volume 0..100 %, 0 = off
     {"keyBeep", "true"},         // short tone on every button press
+    {"tidePlaces", "Helgoland;54.18;7.89|Cuxhaven;53.87;8.72"}, // page Tides: "Name;lat;lon", "|" between places
     {"powerMode", "Max Power"},
 };
 

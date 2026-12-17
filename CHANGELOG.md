@@ -5,6 +5,20 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.8.0 – 2026-12-17
+
+- Neue Seite **Tides** (Gezeiten): Kurve der nächsten 24 Stunden mit Hoch- und Niedrigwasser,
+  aktueller Wasserstand (steigend/fallend) und die nächsten vier HW/NW mit Wochentag und Höhe.
+  Menütaste **ORT** wechselt den Ort (gemerkt über Neustart)
+- Orte in der Weboberfläche (Einstellungen > Gezeiten, „Name; Breite; Länge“, bis 8 Orte),
+  Daten von **Open-Meteo** (Rechenmodell inkl. Windstau, Höhen zu MSL, kein Konto nötig):
+  braucht Internet über das Bord-WLAN, lädt alle 6 h für 8 Tage und speichert auf dem Gerät
+  (`/tides.json`), läuft also offline weiter. Grobes Raster: in Flussmündungen und Häfen
+  ungenau (Cuxhaven: Rechenpunkt bei Neuwerk) – nicht für die Navigation
+- Zusätzlich Ort **„Boot (Signal K)“**, wenn auf dem Server das Plugin *signalk-tides* läuft
+  (`/signalk/v2/api/resources/tides`, 7 Tage, Höhen zum Kartennull der Station)
+- Uhrzeit auch aus dem Internet (NTP), wenn Signal K keine GPS-Zeit liefert
+
 ## 0.7.0 – 2026-12-17
 
 - Windseiten (Wind, WindPlot, WindRose, WindRoseFlex): gemeinsamer Max-Wert des scheinbaren Winds

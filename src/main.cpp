@@ -18,6 +18,7 @@
 #include "Audio.h"
 #include "Light.h"
 #include "Anchor.h"
+#include "Tides.h"
 
 // drawing a page needs far more stack than the 8 kB of the default loop task
 SET_LOOP_TASK_STACK_SIZE(32 * 1024);
@@ -346,6 +347,16 @@ void setup() {
     Anchor::setSkSender([](const String &path, const String &body) { return signalk.post(path, body); },
                         []() { return signalk.commandStatus(); });
     signalk.startTask();
+    // clock from the internet when the boat WiFi has it (GPS time from Signal K comes first)
+    configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
+    // tides: only when the page is in use
+    for (const auto &p : cfg.pages) {
+        if (p.type == "Tides") {
+            Tides::begin(cfg.setting("tidePlaces"), []() { return signalk.server(); }, cfg.skToken,
+                         []() { return pm->store.utcNow(millis()); });
+            break;
+        }
+    }
     WebUI::begin(cfg, *pm, signalk, saveConfig);
     startOta();
     buttons.begin();

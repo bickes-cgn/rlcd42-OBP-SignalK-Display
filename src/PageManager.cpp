@@ -36,7 +36,7 @@ extern PageDescription registerPageOneValue, registerPageTwoValues, registerPage
     registerPageBattery2, registerPageRollPitch, registerPageSolar, registerPageGenerator,
     registerPageXTETrack, registerPageFluid, registerPageSkyView, registerPageAutopilot,
     registerPageWeather, registerPagePowerHistory, registerPageLight, registerPageAnchorWatch,
-    registerPageAnchorSignalK, registerPageSystemSK;
+    registerPageAnchorSignalK, registerPageTides, registerPageSystemSK;
 
 static std::vector<PageDescription *> &allPages() {
     static std::vector<PageDescription *> list = {
@@ -47,7 +47,7 @@ static std::vector<PageDescription *> &allPages() {
         &registerPageKeelPosition, &registerPageRollPitch, &registerPageClock, &registerPageWeather,
         &registerPageBME280, &registerPageVoltage, &registerPageBattery, &registerPageBattery2,
         &registerPageSolar, &registerPageGenerator, &registerPagePowerHistory, &registerPageFluid, &registerPageSkyView,
-        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageLight, &registerPageWhite};
+        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageTides, &registerPageLight, &registerPageWhite};
     return list;
 }
 
@@ -304,6 +304,7 @@ void PageManager::updateSensors(unsigned long now) {
 
     // clock that keeps running between the time stamps of the server
     double utc = store.utcNow(now);
+    if (utc <= 0 && ::time(nullptr) > 1700000000) utc = (double)::time(nullptr); // NTP
     if (utc > 0) {
         time_t t = (time_t)utc;
         gmtime_r(&t, &d.rtcTime);

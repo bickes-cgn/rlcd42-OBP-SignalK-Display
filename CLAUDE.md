@@ -76,6 +76,10 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 - `src/PagePowerHistory.cpp` + `src/ValueHistory.*` – Seite „PowerHistory“: drei Werte als Verlauf
   über 1 h/4 h/8 h/24 h (je 360 Mittelwerte, nur im RAM, nach Neustart leer); Menütaste 1 = Zeitraum;
   mit „useSimuData“ Demo-Modell (Solar, Verbraucher, SOC) mit 4 h Vorlauf
+- `src/Tides.*` + `src/PageTides.cpp` – Seite „Tides“: Abruf in eigener Task (Open-Meteo Marine API
+  per HTTP für die Orte der Einstellung „tidePlaces“, Signal-K-Plugin signalk-tides für „Boot“),
+  Extremwerte per Parabel aus Stundenwerten, Kurve als Kosinus zwischen HW/NW, Speicher `/tides.json`;
+  gewählter Ort im FRAM-Ersatz 0x12. Startet nur, wenn die Seite in der Seitenliste steht
 - `src/AppConfig.*` – Konfiguration als JSON (`/config.json` auf LittleFS)
 - `src/WebUI.*` – Webserver; Oberfläche in `web/index.html`
 - `lib/obp60/` – OBP60-Seiten und Hilfsfunktionen; Herkunft in `lib/obp60/UPSTREAM.md`
@@ -115,3 +119,6 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
    wasserdichte Gehäuse.
 6. Ankerseiten mit echtem GPS und dem Signal-K-Plugin „Anchor Alarm“ prüfen (bisher nur Demowerte),
    auch die Befehle DROP/RAISE/Radius an das Plugin (Schreibrecht, Antwort des Servers).
+7. Gezeiten: Open-Meteo auf dem Board geprüft (2026-12-17, Helgoland/Cuxhaven). Ungenau in
+   Flussmündungen und Häfen (grobes Raster). „Boot (Signal K)“ mit dem Plugin signalk-tides noch
+   nicht geprüft. Offen: genauere amtliche Vorhersagen für deutsche Pegel (BSH/PEGELONLINE) prüfen.

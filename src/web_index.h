@@ -93,6 +93,9 @@ td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
 </section>
 <section id="settings">
   <div class="card"><b>Anzeige und Einheiten</b><div id="setList"></div></div>
+  <div class="card"><b>Gezeiten (Seite Tides)</b>
+    <div class="mute">Ein Ort pro Zeile: <code>Name; Breite; L&auml;nge</code> in Grad mit Dezimalstellen (Norden/Osten positiv), z. B. <code>Helgoland; 54.18; 7.89</code>. Bis zu 8 Orte. Daten: Open-Meteo (Rechenmodell, H&ouml;hen zu mittlerem Meeresspiegel, nicht f&uuml;r die Navigation), braucht Internet &uuml;ber das Bord-WLAN; das Ger&auml;t l&auml;dt 8 Tage im Voraus und speichert sie. Dazu kommt automatisch &bdquo;Boot (Signal K)&ldquo;, wenn auf dem Server das Plugin <i>signalk-tides</i> l&auml;uft.</div>
+    <textarea id="tidePlaces" rows="4" style="width:100%;margin-top:8px;font-family:monospace" onchange="cfg.settings.tidePlaces=this.value.split(/\r?\n/).map(function(s){return s.trim()}).filter(function(s){return s}).join('|');touch()"></textarea></div>
   <div class="card"><b>Daten f&uuml;r Batterie-, Solar-, Generator- und Wetterseiten</b>
     <div class="mute">Signal-K-Pfade der Messwerte, die das OBP60 von eigenen Sensoren liest.</div><div id="sensList"></div></div>
 </section>
@@ -152,6 +155,7 @@ var SENSORS=[["batteryVoltage","Batterie Spannung"],["batteryCurrent","Batterie 
 var PAGE_HINTS={
  AnchorWatch:"Ankerwache, die das Gerät selbst rechnet: Anker werfen und Radius auf der Seite (Menütasten DROP/RAISE, R −, R +) oder oben in der Karte „Anker“. Der Alarm läuft auch, wenn eine andere Seite gezeigt wird; bei Alarm springt das Display auf diese Seite, jede Taste schaltet den Ton ab, bis der Alarm vorbei ist; der nächste Alarm piept wieder.",
  AnchorSignalK:"Ankeralarm des Signal-K-Plugins „Anchor Alarm“ (navigation.anchor.*): Anker werfen/lichten und Radius auf der Seite (DROP/RAISE, R −, R +), oben in der Karte „Anker“ oder in der App des Plugins. Das Gerät piept, wenn der Abstand größer als der Radius ist; jede Taste schaltet den Ton ab, bis der Alarm vorbei ist.",
+ Tides:"Gezeiten: Kurve der nächsten 24 Stunden mit Hoch- (HW) und Niedrigwasser (NW) und die nächsten vier Zeiten. Orte unter Einstellungen > Gezeiten; Menütaste ORT wechselt den Ort. Mit dem Signal-K-Plugin signalk-tides kommt der Ort „Boot“ dazu.",
  Light:"Displaylicht an GPIO17 (LED-Leiste über MOSFET): Menütasten ON/OFF, −, +."};
 var PAGE_DEFAULTS={PowerHistory:["xdrBatSOC","xdrBatA","xdrSolV"]};
 var FLUIDS=["Diesel","Wasser","Grauwasser","Lebendwasser","Öl","Schwarzwasser","Benzin"];
@@ -234,6 +238,7 @@ function field(obj,key,label,kind,opt){
  return el("div",{cls:"row",style:"margin-top:8px"},[el("label",{text:label}),input]);
 }
 function renderSettings(){
+ $("tidePlaces").value=String(cfg.settings.tidePlaces||"").split("|").join("\n");
  var b=$("setList");b.innerHTML="";
  SETTINGS.forEach(function(s){b.appendChild(s.b?field(cfg.settings,s.k,s.l,"bool"):s.o?field(cfg.settings,s.k,s.l,"list",s.o):field(cfg.settings,s.k,s.l,"num",s.n))});
  var c=$("sensList");c.innerHTML="";
