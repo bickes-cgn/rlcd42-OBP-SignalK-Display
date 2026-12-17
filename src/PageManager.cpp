@@ -34,7 +34,7 @@ extern PageDescription registerPageOneValue, registerPageTwoValues, registerPage
     registerPageBME280, registerPageRudderPosition, registerPageKeelPosition, registerPageBattery,
     registerPageBattery2, registerPageRollPitch, registerPageSolar, registerPageGenerator,
     registerPageXTETrack, registerPageFluid, registerPageSkyView, registerPageAutopilot,
-    registerPageWeather, registerPagePowerHistory, registerPageSystemSK;
+    registerPageWeather, registerPagePowerHistory, registerPageLight, registerPageSystemSK;
 
 static std::vector<PageDescription *> &allPages() {
     static std::vector<PageDescription *> list = {
@@ -45,7 +45,7 @@ static std::vector<PageDescription *> &allPages() {
         &registerPageKeelPosition, &registerPageRollPitch, &registerPageClock, &registerPageWeather,
         &registerPageBME280, &registerPageVoltage, &registerPageBattery, &registerPageBattery2,
         &registerPageSolar, &registerPageGenerator, &registerPagePowerHistory, &registerPageFluid, &registerPageSkyView,
-        &registerPageWhite};
+        &registerPageLight, &registerPageWhite};
     return list;
 }
 

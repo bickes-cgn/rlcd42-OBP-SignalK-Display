@@ -43,7 +43,8 @@ Kommunikation mit dem Nutzer auf Deutsch.
 | Taste KEY / BOOT | 18 / 0 (aktiv low; BOOT beim Einschalten = Download-Modus) |
 | I²C (SHTC3 0x70, RTC PCF85063) | SDA 13 / SCL 14 |
 | Akkuspannung (Teiler 1:3) | 4 |
-| Frei auf der Buchsenleiste 2 × 8 | 17, 43 (U0TXD), 44 (U0RXD) |
+| Displaylicht (PWM 20 kHz, nur über MOSFET) | 17 |
+| Frei auf der Buchsenleiste 2 × 8 | 43 (U0TXD), 44 (U0RXD) |
 | Audio: ES8311 (I²C 0x18), I²S MCLK/BCLK/WS/DOUT | 16 / 9 / 45 / 8; Verstärker ein: 46 |
 | Taste PWR | keine GPIO, nur Stromversorgung |
 
@@ -55,6 +56,8 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 - `src/RlcdPanel.*` – ST7305-Treiber (Init-Sequenz nach Waveshare-Beispiel, auf dem Board geprüft)
 - `src/Buttons.h` – Tastenabfrage kurz/lang in eigener Task. Bedienung: KEY kurz = nächste Seite,
   KEY lang = Systemseite, BOOT kurz = nächster Menüpunkt, BOOT lang = auslösen
+- `src/Light.*` + `src/PageLight.cpp` – Displaylicht an GPIO17: an/aus, 10 Stufen mit Gamma 2.2, Zustand im
+  FRAM-Ersatz (0x10/0x11); Seite „Light“ (Menütasten ON/OFF, -, +), Weboberfläche: /api/light
 - `src/Audio.*` – Töne über ES8311 (Registerfolge nach esp_codec_dev), `buzzer()` der Seiten
   läuft über `buzzerHook`
 - `src/SkClient.*` – WebSocket zum Signal-K-Server in eigener Task
@@ -92,5 +95,6 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
    OTA-Update und Signal-K-Verbindung (Systemseite: KEY lang) auf dem Board prüfen.
 4. Seite PowerHistory: Darstellung mit Demowerten auf dem Board geprüft (2026-12-17);
    mit echten Signal-K-Werten noch prüfen.
-5. Geplant: Streiflicht (PWM auf GPIO17) und externe Taster auf GPIO44/43 für das
+5. Displaylicht: Software fertig und auf dem Board geprüft (2026-12-17), LED-Leiste mit MOSFET
+   noch nicht angeschlossen. Geplant: externe Taster auf GPIO44/43 für das
    wasserdichte Gehäuse.

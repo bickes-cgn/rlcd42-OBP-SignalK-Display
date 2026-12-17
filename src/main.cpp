@@ -16,6 +16,7 @@
 #include "SkClient.h"
 #include "WebUI.h"
 #include "Audio.h"
+#include "Light.h"
 
 // drawing a page needs far more stack than the 8 kB of the default loop task
 SET_LOOP_TASK_STACK_SIZE(32 * 1024);
@@ -251,6 +252,7 @@ void setup() {
     // page settings that the OBP60 keeps in its FRAM (last page, modes of some pages)
     prefs.begin("rlcd42", false);
     if (prefs.getBytesLength("fram") == FramStore::SIZE) prefs.getBytes("fram", fram.data, FramStore::SIZE);
+    Light::begin(); // display light: last state from the FRAM data
 
     Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
     Wire.beginTransmission(SHTC3_ADDR);

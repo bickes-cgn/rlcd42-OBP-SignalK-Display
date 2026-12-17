@@ -37,6 +37,7 @@ public:
     void button(ButtonEvent ev);
     void gotoPage(int index);
     void showSystemPage(bool on);
+    void redraw() { forceDraw = true; } // draw at the next loop() (state changed from outside)
     bool systemPageShown() const { return systemPage; }
     int pageIndex() const { return pageNumber; }
     int pageCount() const { return pages.size(); }

@@ -4,6 +4,7 @@
 #include <Update.h>
 #include <ArduinoJson.h>
 #include "OBP60Extensions.h"
+#include "Light.h"
 #include "web_index.h"
 
 namespace WebUI {
@@ -78,6 +79,10 @@ static void handleState() {
     sys["version"] = FW_VERSION;
     sys["uptime"] = millis() / 1000;
     sys["heap"] = systemInfo.freeHeap;
+    JsonObject light = doc["light"].to<JsonObject>();
+    light["on"] = Light::on();
+    light["level"] = Light::level();
+    light["levels"] = Light::LEVELS;
     sys["battery"] = systemInfo.boardBattery;
     if (isnan(systemInfo.boardTemp)) {
         sys["temp"] = nullptr;
@@ -98,6 +103,19 @@ static void handleButton() {
         server.send(400, "text/plain", "unknown button");
         return;
     }
+    server.send(200, "text/plain", "ok");
+}
+
+// display light: on=0/1/toggle, step=-1/+1, level=1..LEVELS
+static void handleLight() {
+    if (server.hasArg("on")) {
+        String v = server.arg("on");
+        if (v == "toggle") Light::toggle();
+        else Light::set(v == "1", Light::level());
+    }
+    if (server.hasArg("level")) Light::set(Light::on(), server.arg("level").toInt());
+    if (server.hasArg("step")) Light::step(server.arg("step").toInt());
+    pm->redraw();
     server.send(200, "text/plain", "ok");
 }
 
@@ -158,6 +176,7 @@ void begin(AppConfig &c, PageManager &p, SkClient &s, SaveFunction save) {
     server.on("/api/meta", HTTP_GET, []() { server.send(200, "application/json", pm->metaJson()); });
     server.on("/api/state", HTTP_GET, handleState);
     server.on("/api/button", HTTP_POST, handleButton);
+    server.on("/api/light", HTTP_POST, handleLight);
     server.on("/api/page", HTTP_POST, []() {
         pm->gotoPage(server.arg("n").toInt());
         server.send(200, "text/plain", "ok");
