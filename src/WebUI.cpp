@@ -164,6 +164,10 @@ void begin(AppConfig &c, PageManager &p, SkClient &s, SaveFunction save) {
     });
     server.on("/api/softkey", HTTP_POST, []() { server.send(200, "text/plain", pm->sendSoftkey(server.arg("k").toInt())); });
     server.on("/screen.bmp", HTTP_GET, handleScreen);
+    server.on("/api/beep", HTTP_POST, []() {
+        buzzer(2500, 150);
+        server.send(200, "text/plain", "ok");
+    });
     server.on("/api/restart", HTTP_POST, []() {
         server.send(200, "text/plain", "ok");
         scheduleRestart();

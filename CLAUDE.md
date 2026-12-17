@@ -11,8 +11,10 @@ Kommunikation mit dem Nutzer auf Deutsch.
   Linux-PC im Simulator gebaut und getestet (`tools/sim`).
 - 2026-12-16: Erster ESP32-Bau mit PlatformIO ohne Fehler und Warnungen
   (RAM 20 %, Flash 25 %), per USB-C (COM5) geflasht.
-- 2026-12-17: Auf dem Board vom Nutzer bestätigt: Display (Ausrichtung, nicht negativ),
-  Tasten KEY/BOOT, WLAN mit Access-Point-Rückfallebene.
+- 2026-12-17: Mit diesem Stand (vor Ton/OTA/neuer Tastenbelegung) auf dem Board vom Nutzer
+  bestätigt: Display (Ausrichtung, nicht negativ), Tasten KEY/BOOT, WLAN mit Access-Point-Rückfallebene.
+- 2026-12-17: Ton (ES8311), OTA, neue Tastenbelegung und geänderter WLAN-Rückfall aus dem Chat
+  übernommen; auf dem Board noch nicht getestet.
 - Die Firmware schreibt kaum etwas auf die serielle Schnittstelle; Startmeldungen gehen
   nach einem Reset verloren, weil der USB-CDC-Port erst danach wieder erscheint.
 
@@ -24,6 +26,7 @@ Kommunikation mit dem Nutzer auf Deutsch.
   - Bauen: `& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run`
   - Flashen: `... pio.exe run -t upload` (Board per USB-C; COM-Port wird automatisch gefunden)
   - Log: `... pio.exe device monitor` (blockiert; vor einem Upload beenden)
+  - Update über WLAN, sobald die Firmware einmal per USB drauf ist: `... pio.exe run -e rlcd42-ota -t upload`
 - Klappt der Upload nicht („Failed to connect“): Nutzer bitten, BOOT gedrückt zu halten,
   mit PWR neu einzuschalten und BOOT loszulassen.
 - Der Simulator in `tools/sim` braucht Linux/g++ (bash-Skripte). Unter Windows nur mit WSL nutzbar;
@@ -38,6 +41,8 @@ Kommunikation mit dem Nutzer auf Deutsch.
 | I²C (SHTC3 0x70, RTC PCF85063) | SDA 13 / SCL 14 |
 | Akkuspannung (Teiler 1:3) | 4 |
 | Frei auf der Buchsenleiste 2 × 8 | 17, 43 (U0TXD), 44 (U0RXD) |
+| Audio: ES8311 (I²C 0x18), I²S MCLK/BCLK/WS/DOUT | 16 / 9 / 45 / 8; Verstärker ein: 46 |
+| Taste PWR | keine GPIO, nur Stromversorgung |
 
 ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch belasten.
 
@@ -45,7 +50,10 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 
 - `src/main.cpp` – Start, WLAN mit eigenem Access Point als Rückfallebene, Board-Sensoren
 - `src/RlcdPanel.*` – ST7305-Treiber (Init-Sequenz nach Waveshare-Beispiel, auf dem Board geprüft)
-- `src/Buttons.h` – Tastenabfrage kurz/lang in eigener Task
+- `src/Buttons.h` – Tastenabfrage kurz/lang in eigener Task. Bedienung: KEY kurz = nächste Seite,
+  KEY lang = Systemseite, BOOT kurz = nächster Menüpunkt, BOOT lang = auslösen
+- `src/Audio.*` – Töne über ES8311 (Registerfolge nach esp_codec_dev), `buzzer()` der Seiten
+  läuft über `buzzerHook`
 - `src/SkClient.*` – WebSocket zum Signal-K-Server in eigener Task
 - `src/SkValues.*` – Pfadzuordnung, Delta-Auswertung, Abo-Nachricht (thread-sicher)
 - `src/PageManager.*` – Seiten aufbauen, zeichnen, Navigation; `src/PageSystemSK.cpp` Systemseite
@@ -70,6 +78,10 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 
 ## Offene Punkte
 
-1. Signal-K-Verbindung mit dem Server an Bord prüfen (Systemseite: BOOT lang).
-2. Geplant: Streiflicht (PWM auf GPIO17) und externe Taster auf GPIO44/43 für das
+1. Display: auf dem Board geprüft (2026-12-17). Referenz bei späteren Problemen:
+   https://github.com/waveshareteam/ESP32-S3-RLCD-4.2, `examples/arduino/examples/07_Audio_Test/display_bsp.cpp`.
+2. Ton: ES8311-Ansteuerung mit dem Legacy-I²S-Treiber (Arduino-Core 2.0.x) ist ungetestet.
+3. Neue Tastenbelegung, neuer WLAN-Rückfall (Systemseite automatisch, Pause bei Handy im AP),
+   OTA-Update und Signal-K-Verbindung (Systemseite: KEY lang) auf dem Board prüfen.
+4. Geplant: Streiflicht (PWM auf GPIO17) und externe Taster auf GPIO44/43 für das
    wasserdichte Gehäuse.

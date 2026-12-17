@@ -87,7 +87,7 @@ const setSel = (s, v) => { s.value = v; fire(s, 'change'); };
   fs.writeFileSync(path.join(dir, 'hwout', 'posted.json'), post.body);
 
   // device controls
-  d.querySelectorAll('#pages .row button')[1].click();
+  d.querySelectorAll('#pages .row button')[0].click();
   await wait(20);
   check(posts.some(p => p.url === '/api/button?b=key&long=0'), 'KEY button of the web page');
   check(errors.length === 0, 'no script errors ' + errors.join('; '));

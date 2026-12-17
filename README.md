@@ -21,8 +21,14 @@ pio device monitor      # Log ansehen
 ```
 
 Falls das Board nicht in den Download-Modus geht: BOOT gedrückt halten, USB anstecken, loslassen.
-Spätere Updates gehen ohne Kabel über die Weboberfläche (System → Firmware-Update,
-Datei `.pio/build/rlcd42/firmware.bin`).
+Spätere Updates gehen ohne Kabel:
+
+- **aus PlatformIO:** `pio run -e rlcd42-ota -t upload` – sendet an `rlcd42.local` mit dem
+  Passwort des eigenen WLANs (`rlcd4242`). Wurden Gerätename oder Passwort geändert, in
+  `platformio.ini` unter `[env:rlcd42-ota]` anpassen; statt des Namens geht auch die IP.
+- **über die Weboberfläche:** System → Firmware-Update, Datei `.pio/build/rlcd42/firmware.bin`.
+
+Der erste Upload muss per USB erfolgen.
 
 ## Erste Schritte
 
@@ -51,17 +57,27 @@ Einstellungen ändern.
 
 ## Bedienung mit den zwei Tasten
 
+Jede Taste hat eine Aufgabe: **KEY** blättert durch die Seiten, **BOOT** durch die Menüpunkte
+der Seite.
+
 | Taste | kurz | lang (0,7 s) |
 |-------|------|--------------|
-| **KEY**  | nächste Seite | Funktionstasten der Seite wählen |
-| **BOOT** | vorherige Seite | Systemseite ein/aus |
+| **KEY**  | nächste Seite (nach der letzten wieder die erste) | Systemseite ein/aus |
+| **BOOT** | nächsten Menüpunkt wählen | gewählten Menüpunkt auslösen |
 
-Das OBP60 hat sechs Tasten unter dem Display; ihre Beschriftung steht in der Fußzeile (z. B. `MODE`,
-`SRC`, `ZOOM`). Mit **KEY lang** wird die erste davon markiert (invers dargestellt). Dann gilt:
-**BOOT** = nächste Funktionstaste, **KEY** = auslösen, langer Druck oder 15 s Pause = zurück zur
-Seitennavigation. Seiten ohne Funktionstasten reagieren auf KEY lang nicht.
+Die Menüpunkte sind die Funktionstasten des OBP60 in der Fußzeile (z. B. `MODE`, `SRC`, `ZOOM`).
+Der gewählte Punkt erscheint invers. Nach dem letzten Punkt hebt BOOT die Auswahl auf, ebenso
+10 s ohne Tastendruck. Die mittlere Taste **PWR** gehört zur Stromversorgung des Boards
+(Einschalten, lang = Ausschalten) und ist für die Firmware nicht lesbar.
 
 Die zuletzt gezeigte Seite und die Modi der Seiten bleiben über einen Neustart erhalten.
+
+## Töne
+
+Ein Lautsprecher an der MX1.25-Buchse des Boards (liegt bei) gibt Töne über den Codec ES8311 aus:
+Tastenton (BOOT lang: höherer Ton, ohne gewählten Menüpunkt: tiefer Ton), Weckton der
+Uhr-Seite und künftige Alarme. Lautstärke und Tastenton unter Einstellungen, Testton unter System.
+Lautstärke 0 schaltet den Ton ganz ab.
 
 ## Seiten bearbeiten (Weboberfläche)
 

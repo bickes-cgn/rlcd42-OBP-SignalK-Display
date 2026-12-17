@@ -12,3 +12,10 @@
 #define I2C_SDA_PIN 13
 #define I2C_SCL_PIN 14
 #define SHTC3_ADDR 0x70
+// audio: ES8311 codec (I2C 0x18) + amplifier, speaker at the MX1.25 connector
+#define ES8311_ADDR 0x18
+#define I2S_MCLK_PIN 16
+#define I2S_BCLK_PIN 9
+#define I2S_WS_PIN 45
+#define I2S_DOUT_PIN 8
+#define AMP_ENABLE_PIN 46

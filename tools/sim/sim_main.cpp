@@ -146,28 +146,47 @@ int main(int argc, char **argv) {
         current = outdir + "/" + name + ".pbm";
         fakeMillis += 100;
         pm.loop();
+        current = outdir + "/scratch.pbm"; // later draws must not overwrite the shot
+    };
+    // new scheme: KEY = pages (one direction), BOOT = menu items, BOOT long = press
+    auto items = [&]() {   // number of menu items of the current page
+        int n = 0;
+        pm.button(BTN_BOOT_SHORT);
+        while (pm.softkeyMode() && n < 7) { n++; pm.button(BTN_BOOT_SHORT); }
+        return n;
     };
     int withKeys = -1;
     for (int i = 0; i < pm.pageCount() && withKeys < 0; i++) {
         pm.gotoPage(i);
-        pm.button(BTN_KEY_LONG);
-        if (pm.softkeyMode()) withKeys = i;
+        fakeMillis += 100;
+        pm.loop();
+        if (items() >= 2) withKeys = i;
     }
-    printf("first page with soft keys: %d\n", withKeys + 1);
-    shot("nav1_softkey_selected");
+    printf("first page with 2+ menu items: %d (%s)\n", withKeys + 1, withKeys >= 0 ? cfg.pages[withKeys].type.c_str() : "-");
     pm.button(BTN_BOOT_SHORT);
-    shot("nav2_softkey_next");
-    pm.button(BTN_KEY_SHORT);
-    shot("nav3_softkey_pressed");
-    pm.button(BTN_KEY_LONG);
-    printf("softkey mode after leaving: %d\n", pm.softkeyMode());
+    shot("nav1_menu_first");
+    pm.button(BTN_BOOT_SHORT);
+    shot("nav2_menu_second");
+    int keyBefore = pm.softkeyMode();
+    pm.button(BTN_BOOT_LONG);
+    shot("nav3_menu_pressed");
+    printf("after BOOT long: page %d, menu still selected: %d\n", pm.pageIndex() + 1, pm.softkeyMode());
+    for (int i = 0; i < 7 && pm.softkeyMode(); i++) pm.button(BTN_BOOT_SHORT);
+    printf("selection cleared after the last item: %d\n", !pm.softkeyMode());
     int before = pm.pageIndex();
+    pm.button(BTN_BOOT_LONG);
+    printf("BOOT long without selection keeps page: %d\n", pm.pageIndex() == before);
     pm.button(BTN_KEY_SHORT);
     printf("KEY short: page %d -> %d\n", before + 1, pm.pageIndex() + 1);
+    pm.gotoPage(pm.pageCount() - 1);
+    pm.button(BTN_KEY_SHORT);
+    printf("KEY short on the last page wraps to page %d\n", pm.pageIndex() + 1);
     pm.button(BTN_BOOT_SHORT);
-    pm.button(BTN_BOOT_SHORT);
-    printf("2x BOOT short: page %d\n", pm.pageIndex() + 1);
-    pm.button(BTN_BOOT_LONG);
+    fakeMillis += 11000;
+    pm.loop();
+    printf("selection gone after 10 s: %d\n", !pm.softkeyMode());
+    (void)keyBefore;
+    pm.button(BTN_KEY_LONG);
     shot("nav4_system");
     pm.button(BTN_KEY_SHORT);
     shot("nav5_back_from_system");

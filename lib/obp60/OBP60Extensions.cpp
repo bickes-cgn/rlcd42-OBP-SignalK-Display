@@ -70,14 +70,18 @@ BacklightMode backlightMapping(const String &backlightString) {
     return OFF;
 }
 
-// The RLCD board has neither backlight, flash LED, buzzer nor extension port
+// The RLCD board has neither backlight, flash LED nor extension port.
+// Tones go to the speaker of the board through a hook set by the firmware.
+void (*buzzerHook)(uint frequency, uint duration) = nullptr;
 void setBacklightLED(uint, const Color &) {}
 void toggleBacklightLED(uint, const Color &) {}
 void stepsBacklightLED(uint, const Color &) {}
 void setFlashLED(bool) {}
 void blinkingFlashLED() {}
 void setBlinkingLED(bool) {}
-void buzzer(uint, uint) {}
+void buzzer(uint frequency, uint duration) {
+    if (buzzerHook) buzzerHook(frequency, duration);
+}
 void setBuzzerPower(uint) {}
 void setPortPin(uint, bool) {}
 void togglePortPin(uint) {}
@@ -494,7 +498,9 @@ void displayFooter(CommonData &commonData) {
             color = commonData.bgcolor;
         }
         getdisplay().setTextColor(color);
-        if (commonData.keydata[i].label.length() > 0) {
+        // the page arrows of the OBP60 touch keys are not shown: KEY changes the page
+        bool pageArrow = commonData.keydata[i].label == "#LEFT" || commonData.keydata[i].label == "#RIGHT";
+        if (commonData.keydata[i].label.length() > 0 && !pageArrow) {
             // check if icon is enabled
             String icon_name = commonData.keydata[i].label.substring(1);
             if (commonData.keydata[i].label[0] == '#') {

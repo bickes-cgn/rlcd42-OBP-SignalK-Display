@@ -55,12 +55,12 @@ td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
     <img id="screen" alt="Display">
     <div id="keys"></div>
     <div class="row">
-      <button class="sm" onclick="btn('boot',0)">&#9664; BOOT</button>
-      <button class="sm" onclick="btn('key',0)">KEY &#9654;</button>
-      <button class="sm" onclick="btn('key',1)">KEY lang</button>
-      <button class="sm" onclick="btn('boot',1)">BOOT lang</button>
+      <button class="sm" onclick="btn('key',0)">KEY: Seite &#9654;</button>
+      <button class="sm" onclick="btn('key',1)">KEY lang: System</button>
+      <button class="sm" onclick="btn('boot',0)">BOOT: Men&uuml;punkt</button>
+      <button class="sm" onclick="btn('boot',1)">BOOT lang: Ausl&ouml;sen</button>
     </div>
-    <div class="mute">Kurz: Seite vor/zur&uuml;ck. KEY lang: Funktionstasten der Seite w&auml;hlen (BOOT = n&auml;chste, KEY = ausl&ouml;sen). BOOT lang: Systemseite.</div>
+    <div class="mute">KEY bl&auml;ttert durch die Seiten, BOOT durch die Men&uuml;punkte der Seite; BOOT lang l&ouml;st den gew&auml;hlten Punkt aus. Ohne Tastendruck wird die Auswahl nach 10 s aufgehoben.</div>
   </div>
   <div id="pageList"></div>
   <button onclick="addPage()">+ Seite hinzuf&uuml;gen</button>
@@ -91,6 +91,7 @@ td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
     <div class="row" style="margin-top:8px"><button onclick="exportCfg()">Exportieren</button><input type="file" id="impFile" accept=".json" onchange="importCfg(this)"></div></div>
   <div class="card"><b>Firmware-Update</b>
     <form method="POST" action="/update" enctype="multipart/form-data" class="row" style="margin-top:8px"><input type="file" name="firmware" accept=".bin" required><button>Hochladen</button></form></div>
+  <div class="card row"><button onclick="post('/api/beep').then(()=>say('Ton gesendet (Lautst\u00e4rke-\u00c4nderungen gelten nach dem Speichern)'))">Testton</button></div>
   <div class="card row"><button onclick="post('/api/restart').then(()=>say('Neustart ...'))">Neustart</button>
     <button class="warn" onclick="if(confirm('Alle Einstellungen löschen?'))post('/api/factory').then(()=>say('Zurückgesetzt, Neustart ...'))">Werkseinstellungen</button></div>
 </section>
@@ -117,6 +118,8 @@ var SETTINGS=[
  {k:"calcTrueWnds",l:"Wahren Wind berechnen, wenn er fehlt",b:1},
  {k:"smoothCharts",l:"Diagramme glätten",b:1},
  {k:"useSimuData",l:"Simulationsdaten anzeigen",b:1},
+ {k:"buzzerPower",l:"Lautst\u00e4rke Lautsprecher (0 = aus, 0 bis 100)",n:1},
+ {k:"keyBeep",l:"Tastenton",b:1},
  {k:"batteryVoltage",l:"Bordnetz",o:["12V","24V"]},
  {k:"batteryType",l:"Batterietyp",o:["Pb","Gel","AGM","LiFePo4"]},
  {k:"batteryCapacity",l:"Batteriekapazität (Ah)",n:1},
@@ -228,7 +231,7 @@ function refresh(){
   $("cWifi").className="chip "+(s.wifi.connected?"ok":"bad");$("cWifi").textContent=s.wifi.connected?"WLAN "+s.wifi.ssid:(s.wifi.ap?"eigenes WLAN":"kein WLAN");
   $("cSk").className="chip "+(s.sk.connected?"ok":"bad");$("cSk").textContent="Signal K "+(s.sk.connected?"verbunden":"getrennt");
   $("statusBox").innerHTML="";[["Firmware",s.sys.version],["Laufzeit",Math.floor(s.sys.uptime/3600)+" h "+Math.floor(s.sys.uptime/60)%60+" min"],["IP",s.wifi.ip||"-"],["Signalstärke",s.wifi.rssi+" dBm"],["Signal K",(s.sk.server||"-")+" – "+s.sk.state+" ("+s.sk.rx+" Nachrichten)"],["Freier Speicher",Math.round(s.sys.heap/1024)+" kB"],["Akku",s.sys.battery>2.5?s.sys.battery.toFixed(2)+" V":"nicht vorhanden"],["Sensor an Bord",s.sys.temp===null?"-":s.sys.temp.toFixed(1)+" °C, "+Math.round(s.sys.hum)+" %"]].forEach(function(r){$("statusBox").appendChild(el("div",{text:r[0]+": "+r[1]}))});
-  var k=$("keys");k.innerHTML="";s.keys.forEach(function(label,i){var t=label=="#LEFT"?"◀":label=="#RIGHT"?"▶":label;k.appendChild(el("button",{cls:s.softkey==i+1?"sel":"",text:t,onclick:function(){if(label=="#LEFT")btn("boot",0);else if(label=="#RIGHT")btn("key",0);else if(label)post("/api/softkey?k="+(i+1)).then(function(){setTimeout(refresh,250)})}}))});
+  var k=$("keys");k.innerHTML="";s.keys.forEach(function(label,i){var t=(label=="#LEFT"||label=="#RIGHT")?"":label;k.appendChild(el("button",{cls:s.softkey==i+1?"sel":"",text:t,onclick:function(){if(label&&label!="#LEFT"&&label!="#RIGHT")post("/api/softkey?k="+(i+1)).then(function(){setTimeout(refresh,250)})}}))});
   if($("pages").className=="on")$("screen").src="/screen.bmp?t="+Date.now();
   showLive()}).catch(function(){$("cWifi").className="chip bad";$("cWifi").textContent="keine Verbindung"})
 }

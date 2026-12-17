@@ -78,9 +78,9 @@ public:
 
         getdisplay().drawLine(8, 238, 392, 238, commonData->fgcolor);
         getdisplay().setCursor(8, 254);
-        getdisplay().print("KEY: next page, hold = soft keys of the page");
+        getdisplay().print("KEY: next page        hold: system page");
         getdisplay().setCursor(8, 272);
-        getdisplay().print("BOOT: previous page, hold = this page");
+        getdisplay().print("BOOT: select menu key  hold: press it");
         return PAGE_UPDATE;
     }
 };

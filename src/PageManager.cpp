@@ -103,6 +103,7 @@ void PageManager::begin() {
     commonData.backlight.on = false;
     commonData.powermode = config.getString(config.powerMode);
     initKeys(commonData);
+    keyBeep = config.getBool("keyBeep", true);
 
     hstry = new HstryBuffers(1920, &boatValues, &logger); // 1920 values = 32 min history for the charts
     bool smoothCharts = config.getBool(config.smoothCharts, false);
@@ -279,7 +280,7 @@ void PageManager::updateSensors(unsigned long now) {
 // --- drawing ------------------------------------------------------------------
 void PageManager::loop() {
     unsigned long now = millis();
-    if (menuActive && now - menuTouched > 15000) {
+    if (menuActive && now - menuTouched > 10000) {
         menuActive = false;
         forceDraw = true;
     }
@@ -403,53 +404,61 @@ String PageManager::sendSoftkey(int key) {
     return "ok";
 }
 
-// Two buttons:
-//   KEY  short: next page            BOOT short: previous page
-//   KEY  long : choose a soft key of the page (footer); then
-//               BOOT short = next soft key, KEY short = press it, long press = leave
-//   BOOT long : system page on/off
+// Two buttons, one job each:
+//   KEY  short: next page (one direction, wraps around)
+//   KEY  long : system page on/off
+//   BOOT short: select the next menu item (soft key in the footer); after the
+//               last one the selection is cleared
+//   BOOT long : press the selected menu item
+// The selection is cleared after 10 s without a button press.
 void PageManager::button(ButtonEvent ev) {
     forceDraw = true;
     keypressed = true;
+    if (keyBeep) {
+        if (ev == BTN_BOOT_LONG && !(menuActive && selectable(menuKey)) && !systemPage) {
+            buzzer(TONE_ERROR, 60);   // nothing selected to press
+        } else {
+            buzzer(ev == BTN_BOOT_LONG ? TONE_PRESS : TONE_KEY, 15);
+        }
+    }
     if (systemPage) {
         showSystemPage(false);
         return;
     }
-    if (menuActive) {
+    switch (ev) {
+    case BTN_KEY_SHORT:
+        menuActive = false;
+        handleKeyCode(9);
+        break;
+    case BTN_KEY_LONG:
+        showSystemPage(true);
+        break;
+    case BTN_BOOT_SHORT: {
+        int next = -1;
+        for (int key = menuActive ? menuKey + 1 : 0; key < 6; key++) {
+            if (selectable(key)) {
+                next = key;
+                break;
+            }
+        }
+        menuActive = next >= 0;
+        menuKey = next;
         menuTouched = millis();
-        if (ev == BTN_BOOT_SHORT) {
-            menuKey = nextSelectable(menuKey);
-            if (menuKey < 0) menuActive = false;
-        } else if (ev == BTN_KEY_SHORT) {
+        break;
+    }
+    case BTN_BOOT_LONG:
+        if (menuActive && selectable(menuKey)) {
             int page = pageNumber;
+            menuTouched = millis();
             handleKeyCode(menuKey + 1);
             if (page != pageNumber) {
                 menuActive = false;
             } else if (!selectable(menuKey)) {
-                menuKey = nextSelectable(menuKey);
-                if (menuKey < 0) menuActive = false;
+                // the page changed its keys: select the first one again
+                menuKey = nextSelectable(-1);
+                menuActive = menuKey >= 0;
             }
-        } else {
-            menuActive = false;
         }
-        return;
-    }
-    switch (ev) {
-    case BTN_KEY_SHORT:
-        handleKeyCode(9);
-        break;
-    case BTN_BOOT_SHORT:
-        handleKeyCode(10);
-        break;
-    case BTN_KEY_LONG:
-        menuKey = nextSelectable(-1);
-        if (menuKey >= 0) {
-            menuActive = true;
-            menuTouched = millis();
-        }
-        break;
-    case BTN_BOOT_LONG:
-        showSystemPage(true);
         break;
     }
 }

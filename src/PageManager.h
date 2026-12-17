@@ -13,6 +13,11 @@
 
 enum ButtonEvent { BTN_KEY_SHORT, BTN_KEY_LONG, BTN_BOOT_SHORT, BTN_BOOT_LONG };
 
+// tones of the buttons [Hz]
+#define TONE_KEY 2500
+#define TONE_PRESS 3500
+#define TONE_ERROR 800
+
 // Board state shown on the system page (filled by the hardware code)
 struct SystemInfo {
     float boardBattery = 0;     // V of the 18650 cell, 0 = none
@@ -79,6 +84,7 @@ private:
     bool keypressed = false;
     unsigned long lastDraw = 0;
     // soft key selection with two buttons
+    bool keyBeep = true;
     bool menuActive = false;
     int menuKey = -1;
     unsigned long menuTouched = 0;

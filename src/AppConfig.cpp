@@ -103,7 +103,8 @@ static const DefaultSetting defaultSettings[] = {
     {"rotFunction", "Keel"},
     {"backlight", "Off"},
     {"flashLED", "Off"},
-    {"buzzerPower", "0"},
+    {"buzzerPower", "50"},       // speaker volume 0..100 %, 0 = off
+    {"keyBeep", "true"},         // short tone on every button press
     {"powerMode", "Max Power"},
 };
 

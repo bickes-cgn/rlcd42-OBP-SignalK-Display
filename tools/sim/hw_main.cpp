@@ -12,6 +12,8 @@
 #include <Update.h>
 #include <WebServer.h>
 #include <WebSocketsClient.h>
+#include <ArduinoOTA.h>
+#include "Audio.h"
 #include "OBP60Extensions.h"
 
 WiFiClass WiFi;
@@ -20,6 +22,7 @@ StubFs LittleFS;
 TwoWire Wire;
 SPIClass SPI;
 UpdateClass Update;
+ArduinoOTAClass ArduinoOTA;
 EspClass2 ESP;
 
 static unsigned long fakeMillis = 5;
@@ -174,6 +177,14 @@ int main(int argc, char **argv) {
     CHECK(!WiFi.apActive, "after a loss the access point waits 30 s");
     run(12000);
     CHECK(WiFi.apActive, "access point open 30 s after losing the boat network");
+
+    // speaker and OTA
+    CHECK(ArduinoOTA.started && ArduinoOTA.password == "rlcd4242", "OTA update enabled, protected by the access point password");
+    Audio::played.clear();
+    web.request(HTTP_POST, "/api/button", {{"b", "key"}, {"long", "0"}});
+    CHECK(Audio::played.size() == 1 && Audio::played[0].frequency == 2500, "key tone on a button press");
+    Audio::played.clear();
+    CHECK(web.request(HTTP_POST, "/api/beep") == 200 && Audio::played.size() == 1, "test tone from the web page");
 
     CHECK(web.request(HTTP_POST, "/api/factory") == 200 && LittleFS.files.count("/config.json") == 0, "factory reset deletes the configuration");
     printf("%s\n", failures ? "FAILED" : "all checks passed");

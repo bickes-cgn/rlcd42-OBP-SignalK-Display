@@ -110,6 +110,7 @@ void setFlashLED(bool status);
 void blinkingFlashLED();
 void setBlinkingLED(bool on);
 void buzzer(uint frequency, uint duration);
+extern void (*buzzerHook)(uint frequency, uint duration); // speaker of the board, set by the firmware
 void setBuzzerPower(uint power);
 void setPortPin(uint pin, bool value);
 void togglePortPin(uint pin);

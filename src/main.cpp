@@ -7,6 +7,7 @@
 #include <LittleFS.h>
 #include <Preferences.h>
 #include <Wire.h>
+#include <ArduinoOTA.h>
 #include "Board.h"
 #include "AppConfig.h"
 #include "PageManager.h"
@@ -14,6 +15,7 @@
 #include "Buttons.h"
 #include "SkClient.h"
 #include "WebUI.h"
+#include "Audio.h"
 
 // drawing a page needs far more stack than the 8 kB of the default loop task
 SET_LOOP_TASK_STACK_SIZE(32 * 1024);
@@ -168,6 +170,26 @@ static void wifiHousekeeping(unsigned long now) {
     systemInfo.skState = signalk.stateText();
 }
 
+// -------------------------------------------------------------------- OTA --
+// Update over WiFi from PlatformIO: pio run -e rlcd42-ota -t upload
+// (password = password of the device's own access point)
+static void startOta() {
+    ArduinoOTA.setHostname(cfg.hostname.c_str());
+    ArduinoOTA.setPassword(cfg.apPass.c_str());
+    ArduinoOTA.onStart([]() {
+        ObpDisplay &d = getdisplay();
+        d.fillScreen(GxEPD_WHITE);
+        d.setTextColor(GxEPD_BLACK);
+        d.setFont(&Ubuntu_Bold20pt8b);
+        drawTextCenter(200, 140, "Update ...");
+        d.setFont(&Ubuntu_Bold8pt8b);
+        drawTextCenter(200, 180, "do not switch off");
+        d.nextPage();
+    });
+    ArduinoOTA.onError([](ota_error_t) { pm->showSystemPage(false); });
+    ArduinoOTA.begin();
+}
+
 // ---------------------------------------------------------- board sensors --
 static bool shtc3Command(uint16_t cmd) {
     Wire.beginTransmission(SHTC3_ADDR);
@@ -236,12 +258,18 @@ void setup() {
     analogSetPinAttenuation(BATTERY_ADC_PIN, ADC_11db);
     readBoardSensors();
 
+    // speaker: the OBP60 page code and the buttons call buzzer()
+    if (Audio::begin(cfg.setting("buzzerPower").toInt())) {
+        buzzerHook = [](uint frequency, uint duration) { Audio::tone(frequency, duration); };
+    }
+
     pm = new PageManager(cfg);
     startWifi();
     pm->begin();
     signalk.begin(cfg, pm->store);
     signalk.startTask();
     WebUI::begin(cfg, *pm, signalk, saveConfig);
+    startOta();
     buttons.begin();
 
     wifiHousekeeping(millis());
@@ -255,6 +283,7 @@ void loop() {
     unsigned long now = millis();
 
     WebUI::loop();
+    ArduinoOTA.handle();
 
     ButtonEvent ev;
     while (buttons.read(ev)) pm->button(ev);
