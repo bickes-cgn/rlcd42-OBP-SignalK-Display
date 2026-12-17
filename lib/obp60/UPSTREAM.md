@@ -7,7 +7,8 @@ Unverändert übernommen: alle `Page*.cpp` außer PageSkyView.cpp, `OBP60Formatt
 `OBPDataOperations.*`, `OBPRingBuffer.tpp`, `movingAvg.*`, `Graphics.*`, `fonts/`, `images/`.
 
 Geändert:
-- `PageSkyView.cpp` – Ausgabe des FreeRTOS-Tasknamens im Konstruktor entfernt
+- `PageSkyView.cpp` – Ausgabe des FreeRTOS-Tasknamens im Konstruktor entfernt; Lage der Satelliten
+  korrigiert (Zenit in der Mitte, Horizont am Rand, Osten rechts; vorher Zenit am Rand und Ost/West vertauscht)
 - `OBPRingBuffer.h` – Speicher aus dem normalen Heap, falls kein PSRAM verfügbar ist
 - `Pagedata.h` – unverändert
 

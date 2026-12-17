@@ -276,7 +276,12 @@ static void bootScreen(const String &line) {
         }
     };
     row(106, "Rechts", "nächste Seite", "", "Systemseite", "");
-    row(148, "Links", "nächster", "Menüpunkt", "Menüpunkt", "auslösen");
+    row(151, "Links", "nächster", "Menüpunkt", "Menüpunkt", "auslösen");
+    // table lines: below the heading, between the keys, between the columns
+    d.drawFastHLine(8, 86, 384, GxEPD_BLACK);
+    d.drawFastHLine(8, 126, 384, GxEPD_BLACK);
+    d.drawFastVLine(120, 60, 116, GxEPD_BLACK);
+    d.drawFastVLine(260, 60, 116, GxEPD_BLACK);
     d.drawFastHLine(8, 176, 384, GxEPD_BLACK);
 
     // what a "Menüpunkt" is: a small copy of the footer with the middle one chosen

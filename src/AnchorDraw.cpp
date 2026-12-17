@@ -20,6 +20,32 @@ static void anchorSymbol(int16_t x, int16_t y, uint16_t fg) {
     }
 }
 
+// GPS position as 54°23.430'N / 10°11.340'E ("\x90" is the degree sign of the display font)
+static String degMin(double v, char pos, char neg) {
+    char hemi = v < 0 ? neg : pos;
+    v = fabs(v);
+    int deg = (int)v;
+    double min = (v - deg) * 60.0;
+    if (min >= 59.9995) {
+        deg++;
+        min = 0;
+    }
+    char buf[24];
+    snprintf(buf, sizeof(buf), "%d\x90%06.3f'%c", deg, min, hemi);
+    return String(buf);
+}
+
+// text with a background box so the dotted frame does not run through it
+static void label(int16_t x, int16_t y, const String &text, bool right, uint16_t fg, uint16_t bg) {
+    int16_t x1, y1;
+    uint16_t tw, th;
+    getdisplay().getTextBounds(text, 0, 0, &x1, &y1, &tw, &th);
+    int16_t left = right ? x - tw - x1 : x;
+    getdisplay().fillRect(left + x1 - 2, y + y1 - 2, tw + 4, th + 4, bg);
+    getdisplay().setCursor(left, y);
+    getdisplay().print(text);
+}
+
 static double niceView(double need) {
     static const double steps[] = {20, 30, 40, 50, 60, 80, 100, 120, 150, 200, 250, 300, 400, 500, 600, 800, 1000};
     for (double s : steps) {
@@ -121,6 +147,14 @@ void plot(CommonData &cd, const Anchor::Watch &w, GwApi::BoatValue *hdt) {
     getdisplay().setCursor(4, 274);
     getdisplay().print(String("view ") + String((int)view) + " m");
     if (!w.set) drawTextCenter(CX, CY + 40, "no anchor");
+
+    // GPS position of the boat: top left, latitude above longitude
+    if (boat.valid) {
+        label(2, 38, degMin(boat.lat, 'N', 'S'), false, fg, bg);
+        label(2, 54, degMin(boat.lon, 'E', 'W'), false, fg, bg);
+    } else {
+        label(2, 38, "no GPS", false, fg, bg);
+    }
 }
 
 static void row(int16_t y, const char *label, const String &value) {

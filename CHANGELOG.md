@@ -5,6 +5,15 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.6.0 – 2026-12-17
+
+- Seite **SkyView**: Demo-Satelliten mit „useSimuData“ (11 Satelliten, Himmel dreht sich langsam,
+  SNR nach Höhe); echte Satelliten von Signal K ersetzen sie
+- SkyView: Lage der Satelliten korrigiert (Zenit in der Mitte, Horizont am Rand, Osten rechts;
+  die übernommene OBP60-Rechnung hatte den Zenit am Rand und Ost/West vertauscht)
+- Ankerseiten: GPS-Position des Boots oben links (Grad, Minuten), ohne Position „no GPS“
+- Startseite: Tabellenlinien zwischen Tasten und Spalten
+
 ## 0.5.0 – 2026-12-17
 
 - Neue **Startseite** mit Tastenerklärung: **Rechts** (Taste KEY) kurz = nächste Seite, lang =

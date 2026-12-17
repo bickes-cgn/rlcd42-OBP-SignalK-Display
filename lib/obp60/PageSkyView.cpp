@@ -119,10 +119,11 @@ public:
         // show satellites in "map"
         getdisplay().setFont(&IBM8x8px);
         for (int i = 0; i < nSat; i++) {
-            float arad = (sats[i].Azimut * M_PI / 180.0) + M_PI;
-            float erad = sats[i].Elevation * M_PI / 180.0;
-            uint16_t x = c.x + sin(arad) * erad * r1;
-            uint16_t y = c.y + cos(arad) * erad * r1;
+            // zenith in the centre, horizon on the circle (45° on the inner circle), north up, east right
+            float arad = sats[i].Azimut * M_PI / 180.0;
+            float dist = (90.0 - std::min<uint32_t>(sats[i].Elevation, 90)) / 90.0 * (r - 6);
+            uint16_t x = c.x + sin(arad) * dist;
+            uint16_t y = c.y - cos(arad) * dist;
             getdisplay().fillRect(x-4, y-4, 8, 8, commonData->fgcolor);
             getdisplay().setCursor(x-7, y+12);
             getdisplay().printf("%02d", static_cast<int>(sats[i].PRN));

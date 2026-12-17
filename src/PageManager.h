@@ -80,6 +80,8 @@ private:
     unsigned long lastSensor = 0;
 
     bool startHold = false;
+    bool demoSats = false, isDemoSky = false; // demo satellites for SkyView
+    unsigned long demoTill = 0;
     int pageNumber = 0;
     int lastPage = -1;
     bool systemPage = false;

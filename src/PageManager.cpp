@@ -239,6 +239,7 @@ void PageManager::begin() {
         store.bind(&b.target->value, &b.target->valid, it->second, scale, b.offset);
     }
     if (needSats) store.bindSatellites("navigation.gnss.satellitesInView");
+    demoSats = needSats && config.getBool(config.useSimuData, false);
 
     // come back on the page that was shown last
     pageNumber = fram.read(FRAM_PAGE_NO);
@@ -311,6 +312,28 @@ void PageManager::updateSensors(unsigned long now) {
 }
 
 // --- drawing ------------------------------------------------------------------
+// demo satellites for the page SkyView (setting "useSimuData"): a sky that turns slowly,
+// SNR rises with the elevation; real satellites from Signal K replace them
+static void fillDemoSatellites(std::vector<GwSatInfo> &sats, unsigned long now) {
+    struct DemoSat { uint8_t prn; int16_t az, el; };
+    static const DemoSat sky[] = {{2, 40, 72}, {5, 300, 55}, {7, 125, 38}, {9, 210, 64}, {13, 80, 18},
+                                  {15, 165, 9}, {18, 255, 27}, {20, 345, 41}, {24, 15, 12}, {28, 190, 48},
+                                  {30, 100, 58}};
+    double t = now / 60000.0; // minutes
+    sats.clear();
+    for (size_t i = 0; i < sizeof(sky) / sizeof(sky[0]); i++) {
+        GwSatInfo s;
+        s.PRN = sky[i].prn;
+        s.Azimut = (uint32_t)lround(fmod(sky[i].az + t * 0.5 + 360.0, 360.0));
+        double el = sky[i].el + 6.0 * sin(t / 20.0 + i);
+        s.Elevation = (uint32_t)lround(constrain(el, 3.0, 88.0));
+        double snr = 14.0 + 0.4 * el + 3.0 * sin(t * 3.0 + i * 1.7);
+        s.SNR = (uint32_t)lround(constrain(snr, 5.0, 52.0));
+        s.validTill = now + 10000;
+        sats.push_back(s);
+    }
+}
+
 void PageManager::loop() {
     unsigned long now = millis();
     if (menuActive && now - menuTouched > 10000) {
@@ -328,6 +351,17 @@ void PageManager::loop() {
 
     // refresh data
     store.apply(now, (unsigned long)cfg.valueTimeout * 1000UL);
+    if (demoSats && (store.boatData.satList.sats.empty() || isDemoSky)) {
+        // stays the demo sky until Signal K delivers its own list (that replaces it in apply())
+        bool real = !store.boatData.satList.sats.empty() && store.boatData.satList.sats[0].validTill != demoTill;
+        if (!real) {
+            fillDemoSatellites(store.boatData.satList.sats, now);
+            demoTill = store.boatData.satList.sats[0].validTill;
+            isDemoSky = true;
+        } else {
+            isDemoSky = false;
+        }
+    }
     if (aws->valid && (!maxAws->valid || aws->value > maxAws->value)) {
         maxAws->value = aws->value;
         maxAws->valid = true;
