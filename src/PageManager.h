@@ -14,10 +14,10 @@
 enum ButtonEvent { BTN_KEY_SHORT, BTN_KEY_LONG, BTN_BOOT_SHORT, BTN_BOOT_LONG };
 
 // tones of the buttons [Hz]
-#define TONE_KEY 2500
-#define TONE_PRESS 3500
-#define TONE_ERROR 800
-#define KEY_TONE_MS 40 // 15 ms were too short to be heard
+#define TONE_KEY 1200   // key tones: lower and softer than the anchor alarm (2600/1900 Hz)
+#define TONE_PRESS 1600
+#define TONE_ERROR 600
+#define KEY_TONE_MS 50 // 15 ms were too short to be heard
 
 // Board state shown on the system page (filled by the hardware code)
 struct SystemInfo {

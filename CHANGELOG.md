@@ -5,6 +5,13 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.6.2 – 2026-12-17
+
+- Tastentöne angenehmer: 1200 Hz (vorher 2500), Auslösen 1600 Hz, Fehler 600 Hz, 50 ms mit
+  weicherem Ein- und Ausblenden; der Ankeralarm bleibt hoch und laut
+- Nicht jeder Tastenton war zu hören: der Verstärker läuft jetzt 150 ms an und bleibt 30 s nach dem
+  letzten Ton an, muss also beim Bedienen nicht ständig neu starten
+
 ## 0.6.1 – 2026-12-17
 
 - Tastentöne waren nicht zu hören (der Ankeralarm schon): der Verstärker bekam nach dem Einschalten

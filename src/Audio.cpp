@@ -24,8 +24,8 @@ void tone(uint32_t frequency, uint32_t durationMs) {
 namespace Audio {
 
 static const int SAMPLE_RATE = 16000;
-static const uint32_t AMP_STARTUP_MS = 80; // silence after switching the amplifier on
-static const uint32_t AMP_HOLD_MS = 3000;  // amplifier stays on after the last tone
+static const uint32_t AMP_STARTUP_MS = 150; // silence after switching the amplifier on (80 ms: some key tones were lost)
+static const uint32_t AMP_HOLD_MS = 30000; // amplifier stays on after the last tone: no new start while keys are used
 static const i2s_port_t PORT = I2S_NUM_0;
 static bool ready = false;
 static QueueHandle_t queue = nullptr;
@@ -137,7 +137,7 @@ static void writeSilence(uint32_t ms) {
 
 static void play(const Request &r) {
     const uint32_t total = SAMPLE_RATE * r.duration / 1000;
-    const uint32_t fade = SAMPLE_RATE * 4 / 1000; // 4 ms ramps against clicks
+    const uint32_t fade = SAMPLE_RATE * 8 / 1000; // 8 ms ramps: no clicks, softer sound
     const float step = 2.0f * PI * r.frequency / SAMPLE_RATE;
     int16_t buf[128];
     float phase = 0;

@@ -517,7 +517,7 @@ void PageManager::button(ButtonEvent ev) {
     keypressed = true;
     if (keyBeep) {
         if (ev == BTN_BOOT_LONG && !(menuActive && selectable(menuKey)) && !systemPage) {
-            buzzer(TONE_ERROR, 60);   // nothing selected to press
+            buzzer(TONE_ERROR, 90);   // nothing selected to press
         } else {
             buzzer(ev == BTN_BOOT_LONG ? TONE_PRESS : TONE_KEY, KEY_TONE_MS);
         }
