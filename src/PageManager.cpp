@@ -137,7 +137,7 @@ void PageManager::begin() {
             for (auto pVal : ps.parameters.values) hstry->addBuffer(pVal->getName(), smoothCharts);
         }
         if (pc.type == "PowerHistory") {
-            for (int uid = 0; uid < description->userParam; uid++) valueHistory.track(ps.parameters.values[uid]);
+            for (int uid = 0; uid < description->userParam; uid++) valueHistory.track(ps.parameters.values[uid], uid);
         }
         if (pc.type == "SkyView") needSats = true;
         ps.parameters.hstryBuffers = hstry;
@@ -156,6 +156,11 @@ void PageManager::begin() {
         ps.parameters.hstryBuffers = hstry;
         hstry->addBuffer("SOG", smoothCharts);
         pages.push_back(ps);
+    }
+
+    // demo data for the PowerHistory page, with some hours of history already recorded
+    if (config.getBool(config.useSimuData, false)) {
+        valueHistory.startDemo(millis(), config.getString(config.batteryCapacity).toFloat());
     }
 
     sysPage = registerPageSystemSK.creator(commonData);

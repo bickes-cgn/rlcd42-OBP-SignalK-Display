@@ -52,7 +52,7 @@ class PagePowerHistory : public Page {
         getdisplay().print(name.length() ? name : String("---"));
         String unit;
         if (bv->valid) {
-            FormattedData f = formatValue(bv, *commonData);
+            FormattedData f = formatValue(bv, *commonData, true); // demo values are in bv itself
             String sv = f.svalue;
             sv.replace("!", "");
             sv.trim();
@@ -71,7 +71,7 @@ class PagePowerHistory : public Page {
             tmp.setFormat(bv->getFormat());
             tmp.value = 0;
             tmp.valid = true;
-            unit = formatValue(&tmp, *commonData).unit;
+            unit = formatValue(&tmp, *commonData, true).unit;
         }
         getdisplay().setFont(&Ubuntu_Bold8pt8b);
         getdisplay().setCursor(4, top + 66);

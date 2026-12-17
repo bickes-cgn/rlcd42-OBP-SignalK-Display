@@ -172,7 +172,7 @@ function renderPages(){
    card.appendChild(el("div",{cls:"row",style:"margin-top:8px"},[el("label",{text:"Tankinhalt"}),sel(FLUIDS.map(function(f,n){return [String(n),f]}),p.options.fluid,function(v){p.options.fluid=v;touch()})]))}
   if(p.type=="PowerHistory"){p.options=p.options||{range:"4h"};
    card.appendChild(el("div",{cls:"row",style:"margin-top:8px"},[el("label",{text:"Zeitraum beim Start"}),sel([["1h","1 Stunde"],["4h","4 Stunden"],["8h","8 Stunden"],["24h","24 Stunden"]],p.options.range,function(v){p.options.range=v;touch()})]));
-   card.appendChild(el("div",{cls:"mute",style:"margin-top:6px",text:"Drei Verlaufsdiagramme, z. B. Ladezustand (BatSOC), Batteriestrom (BatA) und Solarpanel-Spannung (SolV). Die Signal-K-Pfade stehen unter „Werte“. Auf dem Gerät schaltet die erste Menütaste den Zeitraum um. Der Verlauf beginnt nach jedem Neustart leer."}))}
+   card.appendChild(el("div",{cls:"mute",style:"margin-top:6px",text:"Drei Verlaufsdiagramme, z. B. Ladezustand (BatSOC), Batteriestrom (BatA) und Solarpanel-Spannung (SolV). Die Signal-K-Pfade stehen unter „Werte“. Auf dem Gerät schaltet die erste Menütaste den Zeitraum um. Der Verlauf beginnt nach jedem Neustart leer. Mit \u201eSimulationsdaten anzeigen\u201c (Einstellungen) zeigt die Seite Demowerte mit 4 Stunden Vorlauf."}))}
   if(m.fixed&&m.fixed.length)card.appendChild(el("div",{cls:"mute",style:"margin-top:6px",text:"Feste Werte dieser Seite: "+m.fixed.join(", ")}));
   box.appendChild(card)});
 }
