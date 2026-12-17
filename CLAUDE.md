@@ -76,7 +76,8 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
   `GwSynchronized.h` usw.) oder in `src/`. Jede Änderung an `lib/obp60` in `UPSTREAM.md` vermerken.
 - Nach Änderungen an `web/index.html`: `python tools/embed_html.py` ausführen
   (erzeugt `src/web_index.h`).
-- Nach jedem erfolgreichen Schritt mit aussagekräftiger Nachricht committen.
+- Nach jedem erfolgreichen Schritt mit aussagekräftiger Nachricht committen und gleich nach GitHub
+  pushen (`git push`; Remote `origin` = privates Repo bickes-cgn/rlcd42-OBP-SignalK-Display, Zweig master).
 - Dateien, die an den Nutzer gehen (Zip usw.), mit Datum/Uhrzeit im Namen:
   `name-YYYY-MM-DD-HHMM.ext`.
 - Das Boot hat einen Aluminiumrumpf: keine Vorschläge, die eine leitende Verbindung zwischen
