@@ -5,6 +5,17 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.10.0 – 2026-12-17
+
+- Neue Seite **Forecast** (Wettervorhersage im Stil der Gezeitenseite): Wind, Böen,
+  Richtungspfeile, Luftdruck und Regen als Kurve über 24/48/72 Stunden (Menütaste), darunter
+  Wind jetzt mit Beaufort, Wetter, Temperatur, Druck mit 3-Stunden-Tendenz und vier spätere
+  Zeiten. Orte in der Weboberfläche (Einstellungen > Wetter), dazu „Boot (GPS)“ aus Signal K.
+  Daten: Open-Meteo, stündlich abgerufen und auf dem Gerät gespeichert
+- Gezeiten: **niederländische Pegel** von Rijkswaterstaat (101 Pegel, astronomische Hoch- und
+  Niedrigwasser ohne Windstau, Höhen über NAP, 14 Tage), Zeile `Name; rws:Kennung`, in der
+  Weboberfläche aus der Pegelliste wählbar
+
 ## 0.9.0 – 2026-12-17
 
 - Gezeiten: neue Quelle **BSH-Wasserstandsvorhersage** (Bundesamt für Seeschifffahrt und

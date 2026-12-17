@@ -82,7 +82,13 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
   `Name; Breite; Länge` = Open-Meteo Marine API (HTTP), dazu Signal-K-Plugin signalk-tides für „Boot“;
   Pegelliste für die Weboberfläche: `BSH_GAUGES` in web/index.html (nur Pegel mit HW/NW),
   Extremwerte per Parabel aus Stundenwerten, Kurve als Kosinus zwischen HW/NW, Speicher `/tides.json`;
-  gewählter Ort im FRAM-Ersatz 0x12. Startet nur, wenn die Seite in der Seitenliste steht
+  gewählter Ort im FRAM-Ersatz 0x12. Startet nur, wenn die Seite in der Seitenliste steht.
+  `Name; rws:Kennung` = Rijkswaterstaat (ddapi20-waterwebservices, HTTPS POST OphalenWaarnemingen,
+  WATHTE/GETETBRKD2/astronomisch, Höhen über NAP, ohne Windstau); Liste `RWS_GAUGES` in web/index.html
+- `src/Weather.*` + `src/PageForecast.cpp` – Seite „Forecast“ (die OBP60-Seite „Weather“ gibt es schon):
+  Open-Meteo-Vorhersage (HTTP) für die Orte der Einstellung „weatherPlaces“ und „Boot (GPS)“
+  (Position aus `PageManager::position()`, neu laden ab 5 km), stündlich, Speicher `/weather.json`;
+  Menütasten ORT und 24/48/72 H, FRAM-Ersatz 0x13/0x14
 - `src/AppConfig.*` – Konfiguration als JSON (`/config.json` auf LittleFS)
 - `src/WebUI.*` – Webserver; Oberfläche in `web/index.html`
 - `lib/obp60/` – OBP60-Seiten und Hilfsfunktionen; Herkunft in `lib/obp60/UPSTREAM.md`
@@ -125,4 +131,6 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 7. Gezeiten: BSH (Helgoland, Cuxhaven) und Open-Meteo auf dem Board geprüft (2026-12-17); Open-Meteo
    ist in Flussmündungen und Häfen ungenau. PEGELONLINE hat keine Vorhersagen (nur Messwerte).
    „Boot (Signal K)“ mit dem Plugin signalk-tides noch nicht geprüft. Ostsee-Pegel des BSH haben
-   keine HW/NW und sind nicht in der Liste.
+   keine HW/NW und sind nicht in der Liste. Rijkswaterstaat (Vlissingen) auf dem Board geprüft (2026-12-17).
+8. Wetterseite Forecast mit Open-Meteo auf dem Board geprüft (2026-12-17); „Boot (GPS)“ mit echter
+   Position noch prüfen.

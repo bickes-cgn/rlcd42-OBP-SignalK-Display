@@ -19,6 +19,7 @@
 #include "Light.h"
 #include "Anchor.h"
 #include "Tides.h"
+#include "Weather.h"
 
 // drawing a page needs far more stack than the 8 kB of the default loop task
 SET_LOOP_TASK_STACK_SIZE(32 * 1024);
@@ -241,6 +242,16 @@ static String dispText(const String &utf8) {
     return out;
 }
 
+// boat position for the weather task: copied in loop(), 32-bit floats are read atomically
+static volatile float boatLat = NAN, boatLon = NAN;
+static bool boatPosition(double &lat, double &lon) {
+    float la = boatLat, lo = boatLon;
+    if (isnan(la) || isnan(lo)) return false;
+    lat = la;
+    lon = lo;
+    return true;
+}
+
 // start screen with the key guide; it stays until any key is pressed (PageManager::holdStartScreen)
 static void bootScreen(const String &line) {
     ObpDisplay &d = getdisplay();
@@ -357,6 +368,12 @@ void setup() {
             break;
         }
     }
+    for (const auto &p : cfg.pages) {
+        if (p.type == "Forecast") {
+            Weather::begin(cfg.setting("weatherPlaces"), boatPosition, []() { return pm->store.utcNow(millis()); });
+            break;
+        }
+    }
     WebUI::begin(cfg, *pm, signalk, saveConfig);
     startOta();
     buttons.begin();
@@ -380,6 +397,11 @@ void loop() {
     if (now - lastSecond >= 1000) {
         lastSecond = now;
         wifiHousekeeping(now);
+        double la, lo;
+        if (pm->position(la, lo)) {
+            boatLat = la;
+            boatLon = lo;
+        }
     }
     if (now - lastSensors >= 10000) {
         lastSensors = now;

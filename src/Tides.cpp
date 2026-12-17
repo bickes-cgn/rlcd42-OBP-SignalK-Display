@@ -63,6 +63,15 @@ std::vector<Place> parsePlaces(const String &text) {
             if (p.name.length() && p.bsh.length()) out.push_back(p);
             continue;
         }
+        if (second.startsWith("rws:")) {
+            Place p;
+            p.name = trimmed(line.substring(0, a));
+            p.rws = trimmed(second.substring(4));
+            p.source = "RWS";
+            p.datum = "NAP";
+            if (p.name.length() && p.rws.length()) out.push_back(p);
+            continue;
+        }
         if (b < 0) continue;
         String la = trimmed(line.substring(a + 1, b)), lo = trimmed(line.substring(b + 1));
         la.replace(",", "."); // German decimal comma
@@ -323,15 +332,78 @@ static String loadBsh(const String &id, std::vector<Extreme> &ext) {
     return ext.size() < 2 ? String("no tides at this gauge") : String();
 }
 
+static String isoUtc(double t) {
+    time_t s = (time_t)t;
+    struct tm tm;
+    gmtime_r(&s, &tm);
+    char buf[32];
+    strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%S.000Z", &tm);
+    return String(buf);
+}
+
+// Rijkswaterstaat: astronomical high and low waters ("Getijextreem berekend") from yesterday
+// to 14 days ahead. The answer does not say high or low: a value above both neighbours is high.
+static String loadRws(const String &code, std::vector<Extreme> &ext) {
+    double t = now();
+    if (t <= 0) return "no time yet";
+    String body = "{\"Locatie\":{\"Code\":\"" + code + "\"},\"AquoPlusWaarnemingMetadata\":{\"AquoMetadata\":"
+                  "{\"Compartiment\":{\"Code\":\"OW\"},\"Grootheid\":{\"Code\":\"WATHTE\"},"
+                  "\"Groepering\":{\"Code\":\"GETETBRKD2\"},\"ProcesType\":\"astronomisch\"}},"
+                  "\"Periode\":{\"Begindatumtijd\":\"" + isoUtc(t - 86400) + "\",\"Einddatumtijd\":\"" +
+                  isoUtc(t + 14 * 86400.0) + "\"}}";
+    WiFiClientSecure client;
+    client.setInsecure(); // public data; the device has no certificate store
+    HTTPClient http;
+    http.useHTTP10(true);
+    http.setTimeout(20000);
+    if (!http.begin(client, "https://ddapi20-waterwebservices.rijkswaterstaat.nl/ONLINEWAARNEMINGENSERVICES/OphalenWaarnemingen"))
+        return "no internet";
+    http.addHeader("Content-Type", "application/json");
+    int code2 = http.POST(body);
+    if (code2 != 200) {
+        http.end();
+        return code2 == 204 ? String("no tides at this gauge") : httpError(code2);
+    }
+    JsonDocument filter;
+    JsonObject fm = filter["WaarnemingenLijst"][0]["MetingenLijst"].add<JsonObject>();
+    fm["Tijdstip"] = true;
+    fm["Meetwaarde"]["Waarde_Numeriek"] = true;
+    JsonDocument doc(&spiRam);
+    DeserializationError err = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+    http.end();
+    if (err) return String("bad answer: ") + err.c_str();
+    std::vector<double> ts;
+    std::vector<float> lv;
+    for (JsonObject m : doc["WaarnemingenLijst"][0]["MetingenLijst"].as<JsonArray>()) {
+        double x = parseIso(m["Tijdstip"]);
+        JsonVariant v = m["Meetwaarde"]["Waarde_Numeriek"];
+        if (x <= 0 || v.isNull()) continue;
+        ts.push_back(x);
+        lv.push_back(v.as<float>() / 100.0f);
+    }
+    ext.clear();
+    for (size_t i = 0; i < ts.size(); i++) {
+        float prev = i > 0 ? lv[i - 1] : NAN, next = i + 1 < ts.size() ? lv[i + 1] : NAN;
+        Extreme e;
+        e.t = ts[i];
+        e.level = lv[i];
+        if (!isnan(prev)) e.high = lv[i] > prev;
+        else if (!isnan(next)) e.high = lv[i] > next;
+        else continue;
+        ext.push_back(e);
+    }
+    return ext.size() < 2 ? String("no tides at this gauge") : String();
+}
+
 // Open-Meteo marine API: hourly sea level (tide + surge model) from yesterday to 8 days ahead
 static bool loadOwn(size_t i) {
     LOCK();
     double lat = places[i].lat, lon = places[i].lon;
-    String bsh = places[i].bsh;
+    String bsh = places[i].bsh, rws = places[i].rws;
     UNLOCK();
-    if (bsh.length()) {
+    if (bsh.length() || rws.length()) {
         std::vector<Extreme> ext;
-        String status = loadBsh(bsh, ext);
+        String status = bsh.length() ? loadBsh(bsh, ext) : loadRws(rws, ext);
         LOCK();
         if (i < places.size()) {
             places[i].status = status;

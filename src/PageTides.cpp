@@ -219,6 +219,7 @@ public:
         if (p.loaded > 0) info = "Stand " + day(p.loaded) + " " + hhmm(p.loaded);
         if (p.status.length()) info += (info.length() ? ", " : "") + p.status;
         if (p.bsh.length()) info += (info.length() ? ", " : "") + String("Daten (c) BSH"); // CC BY 4.0
+        if (p.rws.length()) info += (info.length() ? ", " : "") + String("Daten Rijkswaterstaat");
         getdisplay().setCursor(8, 272);
         getdisplay().print(info);
         return PAGE_UPDATE;

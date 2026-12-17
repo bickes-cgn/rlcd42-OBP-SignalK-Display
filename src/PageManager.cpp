@@ -36,7 +36,7 @@ extern PageDescription registerPageOneValue, registerPageTwoValues, registerPage
     registerPageBattery2, registerPageRollPitch, registerPageSolar, registerPageGenerator,
     registerPageXTETrack, registerPageFluid, registerPageSkyView, registerPageAutopilot,
     registerPageWeather, registerPagePowerHistory, registerPageLight, registerPageAnchorWatch,
-    registerPageAnchorSignalK, registerPageTides, registerPageSystemSK;
+    registerPageAnchorSignalK, registerPageTides, registerPageForecast, registerPageSystemSK;
 
 static std::vector<PageDescription *> &allPages() {
     static std::vector<PageDescription *> list = {
@@ -47,7 +47,7 @@ static std::vector<PageDescription *> &allPages() {
         &registerPageKeelPosition, &registerPageRollPitch, &registerPageClock, &registerPageWeather,
         &registerPageBME280, &registerPageVoltage, &registerPageBattery, &registerPageBattery2,
         &registerPageSolar, &registerPageGenerator, &registerPagePowerHistory, &registerPageFluid, &registerPageSkyView,
-        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageTides, &registerPageLight, &registerPageWhite};
+        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageTides, &registerPageForecast, &registerPageLight, &registerPageWhite};
     return list;
 }
 
@@ -628,4 +628,11 @@ void PageManager::fillState(JsonDocument &doc) {
             o["unit"] = f.unit;
         }
     }
+}
+
+bool PageManager::position(double &la, double &lo) const {
+    if (!lat || !lon || !lat->valid || !lon->valid) return false;
+    la = lat->value;
+    lo = lon->value;
+    return la != 0 || lo != 0;
 }

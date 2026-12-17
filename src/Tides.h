@@ -5,6 +5,9 @@
 //    Hydrographie, gdi.bsh.de, CC BY 4.0) for 82 German North Sea / Elbe / Weser / Ems gauges:
 //    official high and low waters with surge, about 5 days ahead, heights above chart datum
 //    (SKN). HTTPS, about 110 kB per gauge, parsed as a stream into PSRAM.
+//  - "Name; rws:<location code>": Rijkswaterstaat (Netherlands, ddapi20-waterwebservices,
+//    HTTPS POST) for 101 Dutch gauges: astronomical high and low waters (no surge), 14 days
+//    ahead, heights above NAP.
 //  - "Name; latitude; longitude": the Open-Meteo
 //    marine API (sea_level_height_msl, hourly, model data relative to mean sea level, free,
 //    no key). Needs internet over the boat WiFi; loaded every 6 hours for 8 days ahead and
@@ -31,6 +34,7 @@ struct Place {
     double lat = 0, lon = 0;
     bool vessel = false;        // from the Signal K plugin
     String bsh;                 // BSH gauge id, empty for Open-Meteo
+    String rws;                 // Rijkswaterstaat location code
     String source;              // "Open-Meteo" / station name of the plugin
     String datum;               // "MSL", "LAT", ...
     String status;              // empty when the data are fine, else the reason

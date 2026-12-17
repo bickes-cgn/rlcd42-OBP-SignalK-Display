@@ -112,6 +112,7 @@ static const DefaultSetting defaultSettings[] = {
     {"buzzerPower", "50"},       // speaker volume 0..100 %, 0 = off
     {"keyBeep", "true"},         // short tone on every button press
     {"tidePlaces", "Helgoland;bsh:helgoland_binnenhafen|Cuxhaven;bsh:cuxhaven_steubenhoeft"}, // page Tides, see Tides.h
+    {"weatherPlaces", "Helgoland;54.18;7.89|Cuxhaven;53.87;8.72"}, // page Forecast, see Weather.h
     {"powerMode", "Max Power"},
 };
 

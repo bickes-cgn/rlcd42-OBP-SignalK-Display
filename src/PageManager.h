@@ -38,6 +38,7 @@ public:
     void button(ButtonEvent ev);
     void gotoPage(int index);
     void showSystemPage(bool on);
+    bool position(double &lat, double &lon) const; // GPS position from Signal K, false if unknown
     void redraw() { forceDraw = true; } // draw at the next loop() (state changed from outside)
     void holdStartScreen() { startHold = true; } // keep the start screen until a key (or an anchor alarm)
     bool startScreenShown() const { return startHold; }
