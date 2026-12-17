@@ -503,7 +503,7 @@ void PageManager::button(ButtonEvent ev) {
         startHold = false;
         forceDraw = true;
         keypressed = true;
-        if (keyBeep) buzzer(TONE_KEY, 15);
+        if (keyBeep) buzzer(TONE_KEY, KEY_TONE_MS);
         return;
     }
     if (Anchor::sounding()) {
@@ -519,7 +519,7 @@ void PageManager::button(ButtonEvent ev) {
         if (ev == BTN_BOOT_LONG && !(menuActive && selectable(menuKey)) && !systemPage) {
             buzzer(TONE_ERROR, 60);   // nothing selected to press
         } else {
-            buzzer(ev == BTN_BOOT_LONG ? TONE_PRESS : TONE_KEY, 15);
+            buzzer(ev == BTN_BOOT_LONG ? TONE_PRESS : TONE_KEY, KEY_TONE_MS);
         }
     }
     if (systemPage) {

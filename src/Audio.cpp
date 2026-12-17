@@ -24,6 +24,8 @@ void tone(uint32_t frequency, uint32_t durationMs) {
 namespace Audio {
 
 static const int SAMPLE_RATE = 16000;
+static const uint32_t AMP_STARTUP_MS = 80; // silence after switching the amplifier on
+static const uint32_t AMP_HOLD_MS = 3000;  // amplifier stays on after the last tone
 static const i2s_port_t PORT = I2S_NUM_0;
 static bool ready = false;
 static QueueHandle_t queue = nullptr;
@@ -163,10 +165,12 @@ static void task(void *) {
     while (true) {
         if (xQueueReceive(queue, &r, portMAX_DELAY) != pdTRUE) continue;
         digitalWrite(AMP_ENABLE_PIN, HIGH);
-        writeSilence(10);                // amplifier settles
+        // the amplifier needs some time after switching on; with 10 ms short key tones
+        // (15 ms) were not heard at all, only the long alarm tones
+        writeSilence(AMP_STARTUP_MS);
         play(r);
-        // play queued tones without switching the amplifier in between
-        while (xQueueReceive(queue, &r, pdMS_TO_TICKS(30)) == pdTRUE) {
+        // the amplifier stays on for a few seconds, so the next key tone sounds at once
+        while (xQueueReceive(queue, &r, pdMS_TO_TICKS(AMP_HOLD_MS)) == pdTRUE) {
             writeSilence(20);
             play(r);
         }
