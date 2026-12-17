@@ -1,7 +1,11 @@
 // Tides for the page "Tides": high and low waters of the next days for several places.
 //
-// Two sources:
-//  - own places (setting "tidePlaces": "Name;latitude;longitude" per line): the Open-Meteo
+// Three sources (setting "tidePlaces", one place per line, "|" between places when stored):
+//  - "Name; bsh:<gauge id>": water level forecast of the BSH (Bundesamt für Seeschifffahrt und
+//    Hydrographie, gdi.bsh.de, CC BY 4.0) for 82 German North Sea / Elbe / Weser / Ems gauges:
+//    official high and low waters with surge, about 5 days ahead, heights above chart datum
+//    (SKN). HTTPS, about 110 kB per gauge, parsed as a stream into PSRAM.
+//  - "Name; latitude; longitude": the Open-Meteo
 //    marine API (sea_level_height_msl, hourly, model data relative to mean sea level, free,
 //    no key). Needs internet over the boat WiFi; loaded every 6 hours for 8 days ahead and
 //    kept on LittleFS, so the page keeps working without internet.
@@ -26,6 +30,7 @@ struct Place {
     String name;
     double lat = 0, lon = 0;
     bool vessel = false;        // from the Signal K plugin
+    String bsh;                 // BSH gauge id, empty for Open-Meteo
     String source;              // "Open-Meteo" / station name of the plugin
     String datum;               // "MSL", "LAT", ...
     String status;              // empty when the data are fine, else the reason

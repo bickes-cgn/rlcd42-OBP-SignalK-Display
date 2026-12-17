@@ -31,6 +31,21 @@ class PageTides : public Page {
     }
     static String metres(float v) { return String(v, 2) + " m"; }
 
+    // UTF-8 names (Büsum) for the display fonts: Latin-1 0xA0..0xFF sits at 0x80..0xDF
+    static String disp(const String &utf8) {
+        String out;
+        for (size_t i = 0; i < utf8.length(); i++) {
+            uint8_t c = utf8[i];
+            if ((c == 0xC2 || c == 0xC3) && i + 1 < utf8.length()) {
+                uint8_t latin1 = (uint8_t)utf8[++i] + (c == 0xC3 ? 0x40 : 0);
+                if (latin1 >= 0xA0) out += (char)(latin1 - 0x20);
+            } else if (c < 0x80) {
+                out += (char)c;
+            }
+        }
+        return out;
+    }
+
 public:
     PageTides(CommonData &common) {
         commonData = &common;
@@ -77,7 +92,7 @@ public:
         // title: place, source and datum
         getdisplay().setFont(&Ubuntu_Bold12pt8b);
         getdisplay().setCursor(8, 42);
-        getdisplay().print(p.name);
+        getdisplay().print(disp(p.name));
         getdisplay().setFont(&Ubuntu_Bold8pt8b);
         String src = p.source + ", " + p.datum;
         if (src.length() > 26) src = src.substring(0, 26);
@@ -203,6 +218,7 @@ public:
         String info;
         if (p.loaded > 0) info = "Stand " + day(p.loaded) + " " + hhmm(p.loaded);
         if (p.status.length()) info += (info.length() ? ", " : "") + p.status;
+        if (p.bsh.length()) info += (info.length() ? ", " : "") + String("Daten (c) BSH"); // CC BY 4.0
         getdisplay().setCursor(8, 272);
         getdisplay().print(info);
         return PAGE_UPDATE;

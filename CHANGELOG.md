@@ -5,6 +5,16 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.9.0 – 2026-12-17
+
+- Gezeiten: neue Quelle **BSH-Wasserstandsvorhersage** (Bundesamt für Seeschifffahrt und
+  Hydrographie, CC BY 4.0) für 82 Pegel an Nordsee, Elbe, Weser und Ems: amtliche Hoch- und
+  Niedrigwasser mit Windstau, ca. 5 Tage, Höhen über Seekartennull (SKN). Zeile
+  `Name; bsh:Kennung`, in der Weboberfläche aus einer Liste wählbar. Für Cuxhaven lag Open-Meteo
+  rund 1½ Stunden daneben; mit BSH stimmen Zeiten und Höhen mit der BSH-Vorhersage überein
+- Voreinstellung jetzt BSH-Pegel Helgoland und Cuxhaven; Open-Meteo bleibt für Orte ohne Pegel
+- Ortsnamen mit Umlauten auf der Gezeitenseite, Quellenhinweis „Daten (c) BSH“
+
 ## 0.8.0 – 2026-12-17
 
 - Neue Seite **Tides** (Gezeiten): Kurve der nächsten 24 Stunden mit Hoch- und Niedrigwasser,

@@ -2,10 +2,13 @@
 #include <ArduinoJson.h>
 #include <math.h>
 #include <time.h>
+#include <algorithm>
 #ifdef ARDUINO_ARCH_ESP32
 #include <HTTPClient.h>
 #include <LittleFS.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <esp_heap_caps.h>
 #endif
 
 namespace Tides {
@@ -49,7 +52,18 @@ std::vector<Place> parsePlaces(const String &text) {
         String line = trimmed(t.substring(start, end));
         start = end + 1;
         int a = line.indexOf(';'), b = a >= 0 ? line.indexOf(';', a + 1) : -1;
-        if (a <= 0 || b < 0) continue;
+        if (a <= 0) continue;
+        String second = trimmed(b >= 0 ? line.substring(a + 1, b) : line.substring(a + 1));
+        if (second.startsWith("bsh:")) {
+            Place p;
+            p.name = trimmed(line.substring(0, a));
+            p.bsh = trimmed(second.substring(4));
+            p.source = "BSH";
+            p.datum = "SKN";
+            if (p.name.length() && p.bsh.length()) out.push_back(p);
+            continue;
+        }
+        if (b < 0) continue;
         String la = trimmed(line.substring(a + 1, b)), lo = trimmed(line.substring(b + 1));
         la.replace(",", "."); // German decimal comma
         lo.replace(",", ".");
@@ -75,12 +89,20 @@ static long daysFromCivil(int y, unsigned m, unsigned d) {
     return era * 146097 + (long)doe - 719468;
 }
 
-// "2025-03-29T00:45:00.000Z" -> UTC seconds (0 on error)
+// "2025-03-29T00:45:00.000Z" or "2026-12-18 00:40:00+01:00" -> UTC seconds (0 on error)
 static double parseIso(const char *s) {
     int y, mo, d, h, mi;
     float sec = 0;
-    if (!s || sscanf(s, "%d-%d-%dT%d:%d:%f", &y, &mo, &d, &h, &mi, &sec) < 5) return 0;
-    return daysFromCivil(y, mo, d) * 86400.0 + h * 3600.0 + mi * 60.0 + sec;
+    if (!s || sscanf(s, "%d-%d-%d%*c%d:%d:%f", &y, &mo, &d, &h, &mi, &sec) < 5) return 0;
+    double t = daysFromCivil(y, mo, d) * 86400.0 + h * 3600.0 + mi * 60.0 + sec;
+    // time zone offset after the time: +hh:mm / -hh:mm (Z or nothing = UTC)
+    size_t n = strlen(s);
+    if (n >= 6 && (s[n - 6] == '+' || s[n - 6] == '-') && s[n - 3] == ':') {
+        int oh = atoi(s + n - 5), om = atoi(s + n - 2);
+        double off = oh * 3600.0 + om * 60.0;
+        t += s[n - 6] == '+' ? -off : off;
+    }
+    return t;
 }
 
 // extremes of an hourly series: local maxima/minima, refined with a parabola through 3 points
@@ -197,7 +219,7 @@ static void loadCache() {
             continue;
         }
         for (size_t i = 0; i < ownCount; i++) {
-            if (places[i].name == c.name) {
+            if (places[i].name == c.name && places[i].source == c.source) {
                 places[i].ext = c.ext;
                 places[i].loaded = c.loaded;
             }
@@ -222,11 +244,105 @@ static String httpError(int code) {
     return "HTTP " + String(code);
 }
 
+// ArduinoJson documents of the BSH answer go to the PSRAM (the curve has ~900 entries)
+struct SpiRamAllocator : ArduinoJson::Allocator {
+    void *allocate(size_t n) override { return heap_caps_malloc(n, MALLOC_CAP_SPIRAM); }
+    void deallocate(void *p) override { heap_caps_free(p); }
+    void *reallocate(void *p, size_t n) override { return heap_caps_realloc(p, n, MALLOC_CAP_SPIRAM); }
+};
+static SpiRamAllocator spiRam;
+
+static float bshNumber(JsonVariantConst v) {
+    if (v.isNull()) return NAN;
+    if (v.is<const char *>()) {
+        const char *s = v.as<const char *>();
+        return (s && *s) ? atof(s) : NAN;
+    }
+    return v.as<float>();
+}
+
+// BSH water level forecast: 10 minute curve (astronomical before now, forecast with surge after)
+// and the official high and low waters, which replace the extremes found in the curve.
+static String loadBsh(const String &id, std::vector<Extreme> &ext) {
+    String url = "https://gdi.bsh.de/ldproxy/rest/services/WaterLevelForecast/collections/"
+                 "waterlevelforecastdata/items/" + id + "?lang=en&f=json";
+    WiFiClientSecure client;
+    client.setInsecure(); // public data; the device has no certificate store
+    HTTPClient http;
+    http.useHTTP10(true); // no chunked transfer: parse the stream directly
+    http.setTimeout(20000);
+    if (!http.begin(client, url)) return "no internet";
+    int code = http.GET();
+    if (code != 200) {
+        http.end();
+        return code == 404 ? String("unknown gauge") : httpError(code);
+    }
+    JsonDocument filter;
+    filter["properties"]["chartdatum_relative_to_gaugezero"] = true;
+    JsonObject fe = filter["properties"]["high_water_low_water"].add<JsonObject>();
+    for (const char *k : {"event_timestamp", "event", "tidal_prediction_value", "forecast_value", "mos_forecast_r0_value"}) fe[k] = true;
+    JsonObject fc = filter["properties"]["curve"].add<JsonObject>();
+    for (const char *k : {"timestamp", "tidal_prediction", "automated_curve_forecast"}) fc[k] = true;
+    JsonDocument doc(&spiRam);
+    DeserializationError err = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
+    http.end();
+    if (err) return String("bad answer: ") + err.c_str();
+    JsonObject p = doc["properties"];
+    float zero = p["chartdatum_relative_to_gaugezero"] | 0.0f; // cm above gauge zero
+    std::vector<double> t;
+    std::vector<float> h;
+    for (JsonObject c : p["curve"].as<JsonArray>()) {
+        float v = bshNumber(c["automated_curve_forecast"]);
+        if (isnan(v)) v = bshNumber(c["tidal_prediction"]);
+        double ts = parseIso(c["timestamp"]);
+        if (ts <= 0) continue;
+        t.push_back(ts);
+        h.push_back(isnan(v) ? NAN : (v - zero) / 100.0f);
+    }
+    ext = extremesOf(t, h);
+    for (JsonObject e : p["high_water_low_water"].as<JsonArray>()) {
+        Extreme x;
+        x.t = parseIso(e["event_timestamp"]);
+        x.high = String(e["event"] | "") == "HW";
+        float v = bshNumber(e["forecast_value"]);
+        if (isnan(v)) v = bshNumber(e["mos_forecast_r0_value"]);
+        if (isnan(v)) v = bshNumber(e["tidal_prediction_value"]);
+        if (x.t <= 0 || isnan(v)) continue;
+        x.level = (v - zero) / 100.0f;
+        bool replaced = false;
+        for (auto &c : ext) {
+            if (c.high == x.high && fabs(c.t - x.t) < 5400) {
+                c = x;
+                replaced = true;
+                break;
+            }
+        }
+        if (!replaced) ext.push_back(x);
+    }
+    std::sort(ext.begin(), ext.end(), [](const Extreme &a, const Extreme &b) { return a.t < b.t; });
+    return ext.size() < 2 ? String("no tides at this gauge") : String();
+}
+
 // Open-Meteo marine API: hourly sea level (tide + surge model) from yesterday to 8 days ahead
 static bool loadOwn(size_t i) {
     LOCK();
     double lat = places[i].lat, lon = places[i].lon;
+    String bsh = places[i].bsh;
     UNLOCK();
+    if (bsh.length()) {
+        std::vector<Extreme> ext;
+        String status = loadBsh(bsh, ext);
+        LOCK();
+        if (i < places.size()) {
+            places[i].status = status;
+            if (status.length() == 0) {
+                places[i].ext = ext;
+                places[i].loaded = now();
+            }
+        }
+        UNLOCK();
+        return status.length() == 0;
+    }
     String url = "http://marine-api.open-meteo.com/v1/marine?latitude=" + String(lat, 4) + "&longitude=" +
                  String(lon, 4) + "&hourly=sea_level_height_msl&past_days=1&forecast_days=8&timeformat=unixtime&timezone=UTC";
     String body;
