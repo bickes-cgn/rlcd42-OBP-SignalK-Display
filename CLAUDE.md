@@ -26,7 +26,10 @@ Kommunikation mit dem Nutzer auf Deutsch.
   - Bauen: `& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run`
   - Flashen: `... pio.exe run -t upload` (Board per USB-C; COM-Port wird automatisch gefunden)
   - Log: `... pio.exe device monitor` (blockiert; vor einem Upload beenden)
-  - Update über WLAN, sobald die Firmware einmal per USB drauf ist: `... pio.exe run -e rlcd42-ota -t upload`
+  - Update über WLAN (funktioniert, 2026-12-17): nach dem Bauen
+    `curl -F "firmware=@.pio/build/rlcd42/firmware.bin" http://rlcd42.local/update`
+  - `... pio.exe run -e rlcd42-ota -t upload` scheitert mit „No response from device“: die Windows-Firewall
+    blockiert die Rückverbindung des Geräts zum PC. Firewall nicht ohne Rückfrage ändern.
 - Klappt der Upload nicht („Failed to connect“): Nutzer bitten, BOOT gedrückt zu halten,
   mit PWR neu einzuschalten und BOOT loszulassen.
 - Der Simulator in `tools/sim` braucht Linux/g++ (bash-Skripte). Unter Windows nur mit WSL nutzbar;
