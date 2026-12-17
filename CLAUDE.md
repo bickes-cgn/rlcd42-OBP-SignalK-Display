@@ -9,9 +9,12 @@ Kommunikation mit dem Nutzer auf Deutsch.
 
 - Version 0.1.0. Seiten, Signal-K-Auswertung, Tastenlogik und Weboberfläche wurden auf einem
   Linux-PC im Simulator gebaut und getestet (`tools/sim`).
-- **Für den ESP32 wurde die Firmware noch nie kompiliert und nie auf dem Board gestartet.**
-  Der erste Bau mit PlatformIO ist die erste Aufgabe. Fehler sind zu erwarten in:
-  `src/main.cpp`, `src/WebUI.cpp`, `src/SkClient.cpp`, `src/RlcdPanel.cpp`, `src/Buttons.h`.
+- 2026-12-16: Erster ESP32-Bau mit PlatformIO ohne Fehler und Warnungen
+  (RAM 20 %, Flash 25 %), per USB-C (COM5) geflasht.
+- 2026-12-17: Auf dem Board vom Nutzer bestätigt: Display (Ausrichtung, nicht negativ),
+  Tasten KEY/BOOT, WLAN mit Access-Point-Rückfallebene.
+- Die Firmware schreibt kaum etwas auf die serielle Schnittstelle; Startmeldungen gehen
+  nach einem Reset verloren, weil der USB-CDC-Port erst danach wieder erscheint.
 
 ## Umgebung (Windows)
 
@@ -41,7 +44,7 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 ## Aufbau
 
 - `src/main.cpp` – Start, WLAN mit eigenem Access Point als Rückfallebene, Board-Sensoren
-- `src/RlcdPanel.*` – ST7305-Treiber (Init-Sequenz nach Waveshare-Beispiel, ungetestet)
+- `src/RlcdPanel.*` – ST7305-Treiber (Init-Sequenz nach Waveshare-Beispiel, auf dem Board geprüft)
 - `src/Buttons.h` – Tastenabfrage kurz/lang in eigener Task
 - `src/SkClient.*` – WebSocket zum Signal-K-Server in eigener Task
 - `src/SkValues.*` – Pfadzuordnung, Delta-Auswertung, Abo-Nachricht (thread-sicher)
@@ -65,11 +68,8 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 - Das Boot hat einen Aluminiumrumpf: keine Vorschläge, die eine leitende Verbindung zwischen
   Gerät und Rumpf oder eine zweite Masseverbindung zum Bordnetz herstellen.
 
-## Offene Punkte nach dem ersten Bau
+## Offene Punkte
 
-1. Display: Bild richtig herum? Nicht negativ? Pixelzuordnung in `RlcdPanel::show()` prüfen.
-   Bei Problemen mit dem Arduino-Beispiel von Waveshare vergleichen
-   (https://github.com/waveshareteam/ESP32-S3-RLCD-4.2).
-2. Tasten KEY/BOOT, WLAN, Signal-K-Verbindung (Systemseite: BOOT lang).
-3. Geplant: Streiflicht (PWM auf GPIO17) und externe Taster auf GPIO44/43 für das
+1. Signal-K-Verbindung mit dem Server an Bord prüfen (Systemseite: BOOT lang).
+2. Geplant: Streiflicht (PWM auf GPIO17) und externe Taster auf GPIO44/43 für das
    wasserdichte Gehäuse.
