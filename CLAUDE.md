@@ -59,7 +59,9 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
   KEY lang = Systemseite, BOOT kurz = nächster Menüpunkt, BOOT lang = auslösen
 - `src/Anchor.*` – Ankerwache im Hintergrund (lokal und Signal-K-Plugin), Alarmton, Spur, Demo;
   `src/AnchorDraw.*` gemeinsame Zeichnung; Seiten `src/PageAnchorWatch.cpp`, `src/PageAnchorSignalK.cpp`;
-  Weboberfläche: /api/anchor (cmd=drop|raise|ack, radius, step)
+  Weboberfläche: /api/anchor (cmd=drop|raise|ack, radius, step; src=sk = an das Plugin).
+  Befehle an das Plugin per HTTP POST über `SkClient::post()` (Task, Bearer-Token aus der Konfiguration).
+  Quittieren: stumm, bis der Alarm vorbei ist
 - `src/Light.*` + `src/PageLight.cpp` – Displaylicht an GPIO17: an/aus, 10 Stufen mit Gamma 2.2, Zustand im
   FRAM-Ersatz (0x10/0x11); Seite „Light“ (Menütasten ON/OFF, -, +), Weboberfläche: /api/light
 - `src/Audio.*` – Töne über ES8311 (Registerfolge nach esp_codec_dev), `buzzer()` der Seiten
@@ -102,7 +104,8 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
    OTA-Update und Signal-K-Verbindung (Systemseite: KEY lang) auf dem Board prüfen.
 4. Seite PowerHistory: Darstellung mit Demowerten auf dem Board geprüft (2026-12-17);
    mit echten Signal-K-Werten noch prüfen.
-6. Ankerseiten mit echtem GPS und dem Signal-K-Plugin „Anchor Alarm“ prüfen (bisher nur Demowerte).
 5. Displaylicht: Software fertig und auf dem Board geprüft (2026-12-17), LED-Leiste mit MOSFET
    noch nicht angeschlossen. Geplant: externe Taster auf GPIO44/43 für das
    wasserdichte Gehäuse.
+6. Ankerseiten mit echtem GPS und dem Signal-K-Plugin „Anchor Alarm“ prüfen (bisher nur Demowerte),
+   auch die Befehle DROP/RAISE/Radius an das Plugin (Schreibrecht, Antwort des Servers).

@@ -178,8 +178,17 @@ void panel(CommonData &cd, const char *title, const Anchor::Watch &w, GwApi::Boa
     row(214, "Depth", value(dbt));
     row(232, "Wind", value(aws));
     if (note.length()) {
+        // cut off what does not fit into the column
+        String text = note;
+        int16_t x1, y1;
+        uint16_t tw, th;
+        getdisplay().getTextBounds(text, 0, 0, &x1, &y1, &tw, &th);
+        while (tw > 136 && text.length() > 1) {
+            text.remove(text.length() - 1);
+            getdisplay().getTextBounds(text, 0, 0, &x1, &y1, &tw, &th);
+        }
         getdisplay().setCursor(262, 262);
-        getdisplay().print(note);
+        getdisplay().print(text);
     }
 }
 

@@ -13,6 +13,10 @@ public:
     bool connected() const { return isConnected; }
     String server() const;             // "host:port" or "" while unknown
     const char *stateText() const;
+    // HTTP POST to the server (e.g. a plugin command), sent by the task; false if the queue is full
+    bool post(const String &path, const String &jsonBody);
+    // result of the last POST: "" = none yet, "sending", "ok" or an error text
+    String commandStatus() const;
 #ifdef SIMULATOR
     void testLoop() { loop(); }
 #endif
@@ -30,6 +34,9 @@ private:
     unsigned long lastDiscovery = 0;
     unsigned long lastOnline = 0;
     void loop();
+    void sendPending();
+    void *cmdQueue = nullptr;
+    char cmdStatus[40] = "";
     static void taskFunction(void *param);
     bool resolveServer();
     void start();

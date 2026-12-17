@@ -5,6 +5,16 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.4.0 – 2026-12-17
+
+- Seite **AnchorSignalK** mit Menütasten **DROP/RAISE**, **R −**, **R +**: die Befehle gehen an das
+  Signal-K-Plugin „Anchor Alarm“ (`/plugins/anchoralarm/dropAnchor`, `setRadius`, `raiseAnchor`);
+  DROP setzt den Anker am Bug (berechnet das Plugin) und gleich den Radius. Die Antwort des Servers
+  steht kurz unten auf der Seite. Bei Zugriffsschutz braucht das Gerät ein Token mit Schreibrecht
+- Weboberfläche: dieselben Befehle für den Signal-K-Anker in der Karte „Anker“
+- Ankeralarm quittieren: der Ton bleibt aus, bis der Alarm vorbei ist; erst ein neuer Alarm piept
+  wieder (vorher: 3 Minuten stumm)
+
 ## 0.3.0 – 2026-12-17
 
 - Neue Seite **AnchorWatch**: Ankerwache, die das Gerät selbst rechnet. Anker werfen/lichten und

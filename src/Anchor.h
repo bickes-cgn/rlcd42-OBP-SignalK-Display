@@ -8,8 +8,10 @@
 //  - Signal K: the "Anchor Alarm" plugin of the server (signalk-anchoralarm-plugin)
 //            sets the anchor; page AnchorSignalK shows navigation.anchor.* and
 //            sounds when currentRadius > maxRadius.
-// Alarm on the speaker: two tones every 2 s. Any button acknowledges (silent for
-// 3 minutes; the alarm stays on the display as long as it lasts).
+//            The page can also drop/raise the anchor and change the radius: the commands
+//            go to the plugin (HTTP POST /plugins/anchoralarm/..., sent by SkClient).
+// Alarm on the speaker: two tones every 2 s. Any button acknowledges: silent until this
+// alarm is over (it stays on the display as long as it lasts); the next alarm sounds again.
 // Demo (setting useSimuData, only while the server delivers no position): a boat
 // swinging around an anchor in the Kiel fjord, with one hour of track.
 #pragma once
@@ -57,6 +59,13 @@ void setRadius(double m);
 
 // Signal K anchor
 Watch &signalk();
+// commands to the Signal K plugin
+void skDrop();                         // anchor at the bow (plugin computes it), radius = skRadius()
+void skRaise();
+void skStepRadius(int dir);
+double skRadius();                     // radius of the plugin, or the one DROP will send
+String skStatus();                     // result of the last command ("" 15 s after it)
+void setSkSender(bool (*send)(const String &path, const String &body), String (*status)());
 
 // alarm sound
 bool sounding();                       // alarm active and not acknowledged

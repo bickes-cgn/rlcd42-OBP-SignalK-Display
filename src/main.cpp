@@ -17,6 +17,7 @@
 #include "WebUI.h"
 #include "Audio.h"
 #include "Light.h"
+#include "Anchor.h"
 
 // drawing a page needs far more stack than the 8 kB of the default loop task
 SET_LOOP_TASK_STACK_SIZE(32 * 1024);
@@ -269,6 +270,9 @@ void setup() {
     startWifi();
     pm->begin();
     signalk.begin(cfg, pm->store);
+    // commands of the anchor page to the Signal K plugin go through the Signal K task
+    Anchor::setSkSender([](const String &path, const String &body) { return signalk.post(path, body); },
+                        []() { return signalk.commandStatus(); });
     signalk.startTask();
     WebUI::begin(cfg, *pm, signalk, saveConfig);
     startOta();

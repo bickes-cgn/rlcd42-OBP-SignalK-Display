@@ -10,7 +10,6 @@ namespace Anchor {
 static const double EARTH_R = 6371000.0;
 static const unsigned long ALARM_DELAY = 5000;    // outside (inside) this long before the alarm starts (ends)
 static const unsigned long GPS_LOST = 30000;      // no position this long: alarm "NO GPS"
-static const unsigned long MUTE_TIME = 180000;    // acknowledged alarm is silent this long
 static const unsigned long TRACK_STEP = 10000;
 
 static Inputs in;
@@ -22,7 +21,7 @@ static unsigned long demoT0 = 0;
 
 // alarm sound
 static bool muted = false;
-static unsigned long muteUntil = 0, lastBeep = 0;
+static unsigned long lastBeep = 0;
 static String jumpTo;
 
 // track
@@ -209,9 +208,77 @@ bool sounding() {
     return alarm && !muted;
 }
 
+// silent until the alarm is over; a new alarm (evaluate) clears 'muted' again
 void acknowledge() {
     muted = true;
-    muteUntil = millis() + MUTE_TIME;
+}
+
+// --- commands to the Signal K plugin ------------------------------------------------
+static bool (*skSend)(const String &, const String &) = nullptr;
+static String (*skStat)() = nullptr;
+static double skNextRadius = 40;       // radius for DROP while no anchor is set
+static unsigned long skCmdTime = 0;
+// demo: the plugin's anchor is simulated here
+static bool demoSkSet = true;
+static double demoSkLat = 0, demoSkLon = 0, demoSkRadius = 45;
+
+void setSkSender(bool (*send)(const String &path, const String &body), String (*status)()) {
+    skSend = send;
+    skStat = status;
+}
+
+static void skCommand(const char *cmd, const String &body) {
+    skCmdTime = millis();
+    if (demoActive || skSend == nullptr) return; // the demo anchor is not on the server
+    skSend(String("/plugins/anchoralarm/") + cmd, body);
+}
+
+double skRadius() {
+    return (sk.set && !isnan(sk.radius)) ? sk.radius : skNextRadius;
+}
+
+static String radiusJson(double r) {
+    return String("{\"radius\":") + String((int)lround(r)) + "}";
+}
+
+void skDrop() {
+    double r = skRadius();
+    // the plugin puts the anchor at the bow; setRadius finishes the anchoring right away
+    skCommand("dropAnchor", radiusJson(r));
+    skCommand("setRadius", radiusJson(r));
+    if (demoActive) {
+        demoSkSet = true;
+        demoSkLat = boatFix.lat;
+        demoSkLon = boatFix.lon;
+        demoSkRadius = r;
+    }
+}
+
+void skRaise() {
+    skCommand("raiseAnchor", "{}");
+    if (demoActive) demoSkSet = false;
+}
+
+void skStepRadius(int dir) {
+    double r = skRadius();
+    if (dir > 0) r += r < 50 ? 5 : (r < 100 ? 10 : 25);
+    else r -= r <= 50 ? 5 : (r <= 100 ? 10 : 25);
+    double step = r <= 50 ? 5 : (r <= 100 ? 10 : 25);
+    r = round(r / step) * step;
+    if (r < 5) r = 5;
+    if (r > 500) r = 500;
+    if (sk.set) {
+        skCommand("setRadius", radiusJson(r));
+        if (demoActive) demoSkRadius = r;
+    } else {
+        skNextRadius = r;
+    }
+}
+
+String skStatus() {
+    if (skCmdTime == 0 || millis() - skCmdTime > 15000) return "";
+    if (demoActive) return "demo only";
+    return skStat ? skStat() : String("");
 }
 
 String takeJumpRequest() {
@@ -273,11 +340,12 @@ void loop(unsigned long now) {
         if (in.hdt && !in.hdt->valid) { in.hdt->value = d.heading; in.hdt->valid = true; }
         if (in.dbt && !in.dbt->valid) { in.dbt->value = d.depth; in.dbt->valid = true; }
         if (in.aws && !in.aws->valid) { in.aws->value = d.aws; in.aws->valid = true; }
-        if (sk.used && in.skLat && !in.skLat->valid) {
-            in.skLat->value = DEMO_LAT; in.skLat->valid = true;
-            in.skLon->value = DEMO_LON; in.skLon->valid = true;
-            in.skRadius->value = 45; in.skRadius->valid = true;
-            in.skDist->value = distance(DEMO_LAT, DEMO_LON, d.boat.lat, d.boat.lon); in.skDist->valid = true;
+        if (sk.used && in.skLat && !in.skLat->valid && demoSkSet) {
+            if (demoSkLat == 0) { demoSkLat = DEMO_LAT; demoSkLon = DEMO_LON; }
+            in.skLat->value = demoSkLat; in.skLat->valid = true;
+            in.skLon->value = demoSkLon; in.skLon->valid = true;
+            in.skRadius->value = demoSkRadius; in.skRadius->valid = true;
+            in.skDist->value = distance(demoSkLat, demoSkLon, d.boat.lat, d.boat.lon); in.skDist->valid = true;
         }
     }
     boatFix.valid = in.lat && in.lon && in.lat->valid && in.lon->valid;
@@ -333,7 +401,6 @@ void loop(unsigned long now) {
     }
 
     // --- sound
-    if (muted && (long)(now - muteUntil) >= 0) muted = false;
     bool alarm = (loc.used && (loc.state == ALARM || loc.state == NO_GPS)) ||
                  (sk.used && (sk.state == ALARM || sk.state == NO_GPS));
     if (!alarm) muted = false;

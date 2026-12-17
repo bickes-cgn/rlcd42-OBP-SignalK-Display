@@ -99,7 +99,12 @@ static void handleState() {
             }
         };
         if (Anchor::local().used) watch(a["local"].to<JsonObject>(), Anchor::local());
-        if (Anchor::signalk().used) watch(a["signalk"].to<JsonObject>(), Anchor::signalk());
+        if (Anchor::signalk().used) {
+            JsonObject s = a["signalk"].to<JsonObject>();
+            watch(s, Anchor::signalk());
+            s["nextRadius"] = Anchor::skRadius();
+            s["cmd"] = Anchor::skStatus();
+        }
     }
     sys["battery"] = systemInfo.boardBattery;
     if (isnan(systemInfo.boardTemp)) {
@@ -137,13 +142,27 @@ static void handleLight() {
     server.send(200, "text/plain", "ok");
 }
 
-// local anchor watch: cmd=drop|raise|ack, radius=metres, step=-1/+1
+// anchor watch: cmd=drop|raise|ack, radius=metres, step=-1/+1
+// src=sk: drop/raise/step go to the Signal K plugin instead of the local watch
 static void handleAnchor() {
     if (!Anchor::local().used && !Anchor::signalk().used) {
         server.send(400, "text/plain", "no anchor page configured");
         return;
     }
     String cmd = server.arg("cmd");
+    if (server.arg("src") == "sk") {
+        if (!Anchor::signalk().used) {
+            server.send(400, "text/plain", "page AnchorSignalK not configured");
+            return;
+        }
+        if (cmd == "drop") Anchor::skDrop();
+        else if (cmd == "raise") Anchor::skRaise();
+        else if (cmd == "ack") Anchor::acknowledge();
+        if (server.hasArg("step")) Anchor::skStepRadius(server.arg("step").toInt());
+        pm->redraw();
+        server.send(200, "text/plain", "ok");
+        return;
+    }
     if (cmd == "drop") {
         if (!Anchor::boat().valid) {
             server.send(409, "text/plain", "no position");

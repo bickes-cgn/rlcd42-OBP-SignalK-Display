@@ -2,10 +2,14 @@
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <WebSocketsClient.h>
+#ifdef ARDUINO_ARCH_ESP32
+#include <HTTPClient.h>
+#endif
 
 static WebSocketsClient ws;
 
 void SkClient::begin(AppConfig &c, SkStore &s) {
+    if (cmdQueue == nullptr) cmdQueue = xQueueCreate(4, sizeof(char) * 160);
     cfg = &c;
     store = &s;
 }
@@ -25,6 +29,7 @@ void SkClient::taskFunction(void *param) {
     SkClient *self = (SkClient *)param;
     while (true) {
         self->loop();
+        self->sendPending();
         vTaskDelay(pdMS_TO_TICKS(5));
     }
 }
@@ -43,6 +48,55 @@ const char *SkClient::stateText() const {
     case CONNECTED: return "connected";
     default: return "disconnected, retrying";
     }
+}
+
+// --- commands to the server ---------------------------------------------------------
+// queue entry: path and body in one buffer, separated by a 0 byte
+bool SkClient::post(const String &path, const String &jsonBody) {
+    char buf[160];
+    if (cmdQueue == nullptr || path.length() + jsonBody.length() + 2 > sizeof(buf)) return false;
+    memset(buf, 0, sizeof(buf));
+    memcpy(buf, path.c_str(), path.length());
+    memcpy(buf + path.length() + 1, jsonBody.c_str(), jsonBody.length());
+    if (xQueueSend((QueueHandle_t)cmdQueue, buf, 0) != pdTRUE) return false;
+    strcpy(cmdStatus, "sending");
+    return true;
+}
+
+String SkClient::commandStatus() const {
+    return String(cmdStatus);
+}
+
+void SkClient::sendPending() {
+    char buf[160];
+    if (cmdQueue == nullptr || xQueueReceive((QueueHandle_t)cmdQueue, buf, 0) != pdTRUE) return;
+    if (!hostKnown || WiFi.status() != WL_CONNECTED) {
+        strcpy(cmdStatus, "no server");
+        return;
+    }
+#ifdef ARDUINO_ARCH_ESP32
+    const char *path = buf;
+    const char *body = buf + strlen(buf) + 1;
+    HTTPClient http;
+    http.setTimeout(5000);
+    http.begin(String("http://") + host + ":" + String((int)port) + path);
+    http.addHeader("Content-Type", "application/json");
+    if (cfg->skToken.length() > 0) http.addHeader("Authorization", "Bearer " + cfg->skToken);
+    int code = http.POST((uint8_t *)body, strlen(body));
+    if (code == 200 || code == 202) strcpy(cmdStatus, "ok");
+    else if (code == 401) strcpy(cmdStatus, "no permission");
+    else if (code == 403) {
+        String r = http.getString(); // the plugin explains in "message"
+        int i = r.indexOf("\"message\":\"");
+        String m = i >= 0 ? r.substring(i + 11, r.indexOf('"', i + 11)) : String("refused");
+        snprintf(cmdStatus, sizeof(cmdStatus), "%s", m.c_str());
+    } else if (code == 404) strcpy(cmdStatus, "plugin missing");
+    else if (code < 0) strcpy(cmdStatus, "not reachable");
+    else snprintf(cmdStatus, sizeof(cmdStatus), "HTTP %d", code);
+    http.end();
+#else
+    strcpy(cmdStatus, "ok");
+#endif
 }
 
 // Find out where the server is: fixed address, a ".local" name or mDNS discovery.

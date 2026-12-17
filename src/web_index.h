@@ -73,7 +73,10 @@ td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
         <span class="mute">Radius</span><button class="sm" onclick="anchor('step=-1')">&minus;</button><span id="aRad" style="min-width:50px;text-align:center"></span><button class="sm" onclick="anchor('step=1')">+</button></div>
       <div class="mute">&bdquo;Anker werfen&ldquo; speichert die aktuelle Position als Ankerpunkt &ndash; am besten dr&uuml;cken, wenn das Boot &uuml;ber dem Anker steht.</div>
     </div>
-    <div id="anchorSk" style="display:none;margin-top:6px"><div class="row"><span>Signal-K-Ankeralarm:</span><span id="aSkTxt" class="mute"></span></div></div>
+    <div id="anchorSk" style="display:none;margin-top:10px"><div class="row"><span>Signal-K-Ankeralarm (Plugin):</span><span id="aSkTxt" class="mute"></span></div>
+      <div class="row" style="margin-top:6px"><button class="sm" id="aSkDrop" onclick="anchor('src=sk&cmd=drop')">Anker werfen</button><button class="sm warn" id="aSkRaise" onclick="if(confirm('Anker im Signal-K-Plugin lichten?'))anchor('src=sk&cmd=raise')">Anker lichten</button>
+        <span class="mute">Radius</span><button class="sm" onclick="anchor('src=sk&step=-1')">&minus;</button><span id="aSkRad" style="min-width:50px;text-align:center"></span><button class="sm" onclick="anchor('src=sk&step=1')">+</button><span id="aSkCmd" class="mute"></span></div>
+      <div class="mute">Die Befehle gehen an das Plugin auf dem Signal-K-Server; ist dort die Zugriffskontrolle an, braucht das Ger&auml;t ein Token mit Schreibrecht (Reiter Netzwerk).</div></div>
     <div class="row" style="margin-top:6px"><button class="sm pri" id="aAck" style="display:none" onclick="anchor('cmd=ack')">Alarm quittieren</button></div>
   </div>
   <div id="pageList"></div>
@@ -147,8 +150,8 @@ var SETTINGS=[
  {k:"homeLON",l:"Heimathafen Länge (Grad)",n:0.00001}];
 var SENSORS=[["batteryVoltage","Batterie Spannung"],["batteryCurrent","Batterie Strom"],["solarVoltage","Solar Spannung"],["solarCurrent","Solar Strom"],["generatorVoltage","Generator Spannung"],["generatorCurrent","Generator Strom"],["airTemperature","Lufttemperatur"],["airPressure","Luftdruck"],["airHumidity","Luftfeuchte"],["rotationAngle","Kielwinkel (KeelPosition)"]];
 var PAGE_HINTS={
- AnchorWatch:"Ankerwache, die das Gerät selbst rechnet: Anker werfen und Radius auf der Seite (Menütasten DROP/RAISE, R −, R +) oder oben in der Karte „Anker“. Der Alarm läuft auch, wenn eine andere Seite gezeigt wird; bei Alarm springt das Display auf diese Seite, jede Taste schaltet den Ton für 3 Minuten ab.",
- AnchorSignalK:"Zeigt den Ankeralarm des Signal-K-Plugins „Anchor Alarm“ (navigation.anchor.*); den Anker setzen Sie in der App des Plugins. Das Gerät piept zusätzlich, wenn der Abstand größer als der Radius des Plugins ist.",
+ AnchorWatch:"Ankerwache, die das Gerät selbst rechnet: Anker werfen und Radius auf der Seite (Menütasten DROP/RAISE, R −, R +) oder oben in der Karte „Anker“. Der Alarm läuft auch, wenn eine andere Seite gezeigt wird; bei Alarm springt das Display auf diese Seite, jede Taste schaltet den Ton ab, bis der Alarm vorbei ist; der nächste Alarm piept wieder.",
+ AnchorSignalK:"Ankeralarm des Signal-K-Plugins „Anchor Alarm“ (navigation.anchor.*): Anker werfen/lichten und Radius auf der Seite (DROP/RAISE, R −, R +), oben in der Karte „Anker“ oder in der App des Plugins. Das Gerät piept, wenn der Abstand größer als der Radius ist; jede Taste schaltet den Ton ab, bis der Alarm vorbei ist.",
  Light:"Displaylicht an GPIO17 (LED-Leiste über MOSFET): Menütasten ON/OFF, −, +."};
 var PAGE_DEFAULTS={PowerHistory:["xdrBatSOC","xdrBatA","xdrSolV"]};
 var FLUIDS=["Diesel","Wasser","Grauwasser","Lebendwasser","Öl","Schwarzwasser","Benzin"];
@@ -256,7 +259,7 @@ function anchorText(w){var t=ASTATE[w.state]||w.state;if(w.dist!==undefined)t+="
 function showAnchor(a){$("anchorCard").style.display=a?"":"none";if(!a)return;
  $("anchorLocal").style.display=a.local?"":"none";$("anchorSk").style.display=a.signalk?"":"none";
  if(a.local){$("aLocTxt").textContent=anchorText(a.local);$("aRad").textContent=Math.round(a.local.radius)+" m";$("aDrop").style.display=a.local.set?"none":"";$("aRaise").style.display=a.local.set?"":"none"}
- if(a.signalk)$("aSkTxt").textContent=a.signalk.set?anchorText(a.signalk):"kein Anker gesetzt (im Plugin setzen)";
+ if(a.signalk){$("aSkTxt").textContent=a.signalk.set?anchorText(a.signalk):"kein Anker gesetzt";$("aSkRad").textContent=Math.round(a.signalk.nextRadius)+" m";$("aSkDrop").style.display=a.signalk.set?"none":"";$("aSkRaise").style.display=a.signalk.set?"":"none";$("aSkCmd").textContent=a.signalk.cmd?"Server: "+a.signalk.cmd:""}
  $("aAck").style.display=a.sounding?"":"none";
  $("anchorCard").style.borderColor=a.sounding?"var(--warn)":""}
 function btn(b,l){post("/api/button?b="+b+"&long="+l).then(function(){setTimeout(refresh,250)})}
