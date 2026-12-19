@@ -5,6 +5,10 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.13.1 – 2026-12-19
+
+- Demo-Position (Ankerseiten, Karte) 100 m weiter östlich: 53.6697 N, 6.9989 E
+
 ## 0.13.0 – 2026-12-19
 
 - Neue Seite **AnchorMap**: Ankerwache des Geräts (wie AnchorWatch) auf der Seekarte, Anker

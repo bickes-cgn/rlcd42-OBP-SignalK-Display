@@ -92,7 +92,7 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 - `src/MapView.*` + `src/PageMap.cpp` – Seite „Map“: Bild 480 × 340 (1 Bit) vom Maps Converter
   (`get_image_json`, oformat=4, Web-Mercator mit 256-px-Kacheln), Rand 40 px, Neuladen ab 25 px
   Versatz, Task nur solange die Seite gezeigt wird; Einstellungen mapServer/mapType/mapDither,
-  Zoom im FRAM-Ersatz 0x15; ohne GPS Demo-Position `Anchor::demoPosition()` (Juist 53.6697/6.9974)
+  Zoom im FRAM-Ersatz 0x15; ohne GPS Demo-Position `Anchor::demoPosition()` (Juist 53.6697/6.9989)
   Kartenpfeil: Länge = SOG × 600 s (Weg in 10 min), Richtung COG, sonst HDT; mit Demo nicht prüfbar (kein SOG)
 - `src/PageAnchorMap.cpp` – Seite „AnchorMap“: lokale Ankerwache auf der Karte (MapView), Zoom aus Radius/Maximum;
   Alarmsprung in PageManager::loop fällt auf AnchorMap zurück, wenn es keine Seite AnchorWatch gibt

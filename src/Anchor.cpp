@@ -93,8 +93,9 @@ static void load() {
 }
 
 // --- demo -------------------------------------------------------------------------
-// Juist, in the fairway about 100 m south of the harbour entrance (Wadden side)
-static const double DEMO_LAT = 53.6697, DEMO_LON = 6.9974;
+// Juist, about 100 m south of the harbour entrance (Wadden side), 100 m further east than
+// before 0.13.1 (wish of the user)
+static const double DEMO_LAT = 53.6697, DEMO_LON = 6.9989;
 
 struct DemoState { Fix boat; double heading, depth, aws; };
 
