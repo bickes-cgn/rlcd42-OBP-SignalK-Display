@@ -84,7 +84,9 @@ static void save() {
 static void load() {
 #ifdef ARDUINO_ARCH_ESP32
     prefs.begin("anchor", false);
-    loc.set = prefs.getBool("set", false);
+    // after a start the anchor is always up (wish of the user, 2026-12-19): the watch begins
+    // only with DROP; the stored position is not taken over, the radius is
+    loc.set = false;
     loc.lat = prefs.getDouble("lat", 0);
     loc.lon = prefs.getDouble("lon", 0);
     loc.radius = prefs.getDouble("radius", 40);
@@ -138,7 +140,7 @@ static void demoStart(unsigned long now) {
     // one hour of history
     for (int k = 360; k > 0; k--) pushTrack(demoAt(-(double)k * TRACK_STEP / 1000.0).boat);
     lastTrack = now;
-    loc.set = true;
+    loc.set = false; // the demo also starts with the anchor up: DROP starts the watch
     loc.lat = DEMO_LAT;
     loc.lon = DEMO_LON;
     loc.maxDist = 0;
@@ -229,7 +231,7 @@ static String (*skStat)() = nullptr;
 static double skNextRadius = 40;       // radius for DROP while no anchor is set
 static unsigned long skCmdTime = 0;
 // demo: the plugin's anchor is simulated here
-static bool demoSkSet = true;
+static bool demoSkSet = false; // demo of the plugin: anchor up until DROP
 static double demoSkLat = 0, demoSkLon = 0, demoSkRadius = 45;
 
 void setSkSender(bool (*send)(const String &path, const String &body), String (*status)()) {

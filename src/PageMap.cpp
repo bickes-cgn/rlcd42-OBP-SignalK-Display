@@ -1,5 +1,7 @@
 // Page "Map": chart around the own position from a Maps Converter server (see MapView.h).
-// North up, the own position always in the middle, a line in the heading direction (HDT).
+// North up, the own position always in the middle. Arrow: where the boat is in 10 minutes
+// (course and speed over ground, COG/SOG; without COG the heading HDT); without speed a short
+// line in the heading direction.
 // Soft keys: 1 ZOOM - / 2 ZOOM + (zoom 8 .. 17, kept in the FRAM data).
 // Without a GPS position and with "useSimuData" the demo position of the anchor watch is used.
 #include <math.h>
@@ -29,19 +31,31 @@ class PageMap : public Page {
         getdisplay().print(text);
     }
 
-    // thick line with a light border, visible on dark and on light map parts
-    void heading(double rad) {
+    // thick line with a light border, visible on dark and on light map parts; len in pixels,
+    // with an arrow head when arrow is set
+    void heading(double rad, double len, bool arrow) {
         uint16_t fg = commonData->fgcolor, bg = commonData->bgcolor;
-        const double len = 55;
-        int16_t ex = CX + (int16_t)lround(len * sin(rad)), ey = CY - (int16_t)lround(len * cos(rad));
+        double s = sin(rad), c = cos(rad);
+        int16_t ex = CX + (int16_t)lround(len * s), ey = CY - (int16_t)lround(len * c);
+        // arrow head: tip at the end, base 12 px back, 7 px to each side
+        int16_t bx = CX + (int16_t)lround((len - 12) * s), by = CY - (int16_t)lround((len - 12) * c);
+        int16_t lx = bx + (int16_t)lround(7 * c), ly = by + (int16_t)lround(7 * s);
+        int16_t rx = bx - (int16_t)lround(7 * c), ry = by - (int16_t)lround(7 * s);
         for (int pass = 0; pass < 2; pass++) {
             int r = pass == 0 ? 3 : 1;
+            uint16_t col = pass == 0 ? bg : fg;
             for (int ox = -r; ox <= r; ox++) {
                 for (int oy = -r; oy <= r; oy++) {
                     if (ox * ox + oy * oy > r * r + 1) continue;
-                    getdisplay().drawLine(CX + ox, CY + oy, ex + ox, ey + oy, pass == 0 ? bg : fg);
+                    getdisplay().drawLine(CX + ox, CY + oy, (arrow ? bx : ex) + ox, (arrow ? by : ey) + oy, col);
+                    if (arrow && pass == 0) {
+                        getdisplay().drawLine(ex + ox, ey + oy, lx + ox, ly + oy, col);
+                        getdisplay().drawLine(ex + ox, ey + oy, rx + ox, ry + oy, col);
+                        getdisplay().drawLine(lx + ox, ly + oy, rx + ox, ry + oy, col);
+                    }
                 }
             }
+            if (arrow && pass == 1) getdisplay().fillTriangle(ex, ey, lx, ly, rx, ry, fg);
         }
     }
 
@@ -104,8 +118,9 @@ public:
     }
 
     int displayPage(PageData &pageData) override {
-        // values: LAT, LON, HDT (fixed)
+        // values: LAT, LON, HDT, COG, SOG (fixed)
         GwApi::BoatValue *lat = pageData.values[0], *lon = pageData.values[1], *hdt = pageData.values[2];
+        GwApi::BoatValue *cog = pageData.values[3], *sog = pageData.values[4];
         uint16_t fg = commonData->fgcolor;
         getdisplay().setFont(&Ubuntu_Bold8pt8b);
 
@@ -140,10 +155,16 @@ public:
             getdisplay().setFont(&Ubuntu_Bold8pt8b);
         }
 
-        if (!isnan(hd)) heading(hd);
+        // 10-minute arrow: SOG (m/s) * 600 s in pixels of this zoom; COG first, else the heading
+        double dir = cog->valid ? cog->value : hd;
+        double mpp = MapView::metersPerPixel(la, zoom);
+        double len = sog->valid ? sog->value * 600.0 / mpp : 0;
+        bool arrow = !isnan(dir) && len >= 15;
+        if (arrow) heading(dir, fmin(len, 240.0), true);
+        else if (!isnan(hd)) heading(hd, 30, false); // standing still or no speed: heading only
         boat();
 
-        label(6, TOP + 16, "Zoom " + String(zoom));
+        label(6, TOP + 16, "Zoom " + String(zoom) + (arrow ? ", Pfeil 10 min" : ""));
         if (drawn && st.length()) label(394, TOP + 16, st, true);
         scale(la);
         int mtype = commonData->config->getString("mapType").toInt();
@@ -156,4 +177,4 @@ static Page *createPage(CommonData &common) {
     return new PageMap(common);
 }
 
-PageDescription registerPageMap("Map", createPage, 0, {"LAT", "LON", "HDT"}, true);
+PageDescription registerPageMap("Map", createPage, 0, {"LAT", "LON", "HDT", "COG", "SOG"}, true);

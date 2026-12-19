@@ -93,6 +93,7 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
   (`get_image_json`, oformat=4, Web-Mercator mit 256-px-Kacheln), Rand 40 px, Neuladen ab 25 px
   Versatz, Task nur solange die Seite gezeigt wird; Einstellungen mapServer/mapType/mapDither,
   Zoom im FRAM-Ersatz 0x15; ohne GPS Demo-Position `Anchor::demoPosition()` (Juist 53.6697/6.9974)
+  Kartenpfeil: Länge = SOG × 600 s (Weg in 10 min), Richtung COG, sonst HDT; mit Demo nicht prüfbar (kein SOG)
 - `src/NoGoZone.*` – toter Bereich auf den Windseiten, vom PageManager nach der OBP60-Seite gezeichnet
   (Einstellung noGoAngle; Seite Wind: Modus/Größe aus FRAM_WIND_MODE/FRAM_WIND_SIZE, Lupe = 3·Winkel−30)
 - WLAN: `src/wifi_secrets.h` (in .gitignore, Vorlage `wifi_secrets.example.h`) mit dem Bord-WLAN;
@@ -135,7 +136,8 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 5. Displaylicht: Software fertig und auf dem Board geprüft (2026-12-17), LED-Leiste mit MOSFET
    noch nicht angeschlossen. Geplant: externe Taster auf GPIO44/43 für das
    wasserdichte Gehäuse.
-6. Ankerseiten mit echtem GPS und dem Signal-K-Plugin „Anchor Alarm“ prüfen (bisher nur Demowerte),
+6. Ankerwache startet seit 0.12.0 immer mit Anker oben (Wunsch des Nutzers): nach einem Stromausfall
+   vor Anker ist die Wache aus, bis DROP gedrückt wird. Ankerseiten mit echtem GPS und dem Signal-K-Plugin „Anchor Alarm“ prüfen (bisher nur Demowerte),
    auch die Befehle DROP/RAISE/Radius an das Plugin (Schreibrecht, Antwort des Servers).
 7. Gezeiten: BSH (Helgoland, Cuxhaven) und Open-Meteo auf dem Board geprüft (2026-12-17); Open-Meteo
    ist in Flussmündungen und Häfen ungenau. PEGELONLINE hat keine Vorhersagen (nur Messwerte).

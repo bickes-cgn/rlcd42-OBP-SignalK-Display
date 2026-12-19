@@ -34,6 +34,7 @@ static RlcdPanel panel;
 static Buttons buttons;
 static SkClient signalk;
 static Preferences prefs;
+static void saveFram();
 
 static bool staConfigured = false;
 static bool apOn = false;
@@ -224,6 +225,7 @@ static void startOta() {
         drawTextCenter(200, 180, "do not switch off");
         d.nextPage();
     });
+    ArduinoOTA.onEnd([]() { saveFram(); });
     ArduinoOTA.onError([](ota_error_t) { pm->showSystemPage(false); });
     ArduinoOTA.begin();
 }
@@ -357,6 +359,13 @@ static void bootScreen(const String &line) {
     d.nextPage();
 }
 
+// page settings of the FRAM replacement (zoom, places, modes) into the flash
+static void saveFram() {
+    if (!fram.dirty) return;
+    fram.dirty = false;
+    prefs.putBytes("fram", fram.data, FramStore::SIZE);
+}
+
 // safe mode: after 3 crashes in a row (panic or watchdog) the device starts without the
 // background downloads (map, tides, weather) and on the system page, so it stays reachable over
 // WiFi for a new firmware or a changed configuration. The counter survives a crash reset
@@ -476,12 +485,10 @@ void loop() {
 
     if (now - lastPersist >= 5000) {
         lastPersist = now;
-        if (fram.dirty) {
-            fram.dirty = false;
-            prefs.putBytes("fram", fram.data, FramStore::SIZE);
-        }
+        saveFram();
     }
     if (WebUI::restartDue()) {
+        saveFram(); // zoom, places, last page: not lost by a restart within 5 s
         delay(200);
         ESP.restart();
     }

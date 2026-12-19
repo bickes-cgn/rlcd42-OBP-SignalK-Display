@@ -5,6 +5,18 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.12.0 – 2026-12-19
+
+- Karte: der Pfeil zeigt, wo das Boot in **10 Minuten** ist (Kurs und Fahrt über Grund,
+  COG/SOG; ohne COG der Steuerkurs). Ohne Fahrt bleibt ein kurzer Strich in Richtung des
+  Steuerkurses. Hinweis „Pfeil 10 min“ neben der Zoomstufe
+- Zoomstufe und andere Seiteneinstellungen gehen bei einem Neustart nicht mehr verloren
+  (Speichern vor jedem Neustart, nicht nur alle 5 Sekunden)
+- Ankerwache startet immer mit **Anker oben** (auch im Demo-Betrieb und beim Plugin-Demo);
+  die Wache beginnt mit DROP, der Radius bleibt gespeichert
+- Vorgaben in der Firmware: Wetterorte Helgoland, Cuxhaven, Emden, Norderney; Gezeitenorte
+  Helgoland, Borkum, Knock, Langeoog, Norderney, Wangerooge, Vlissingen
+
 ## 0.11.0 – 2026-12-19
 
 - Neue Seite **Map**: Karte vom Maps Converter der Open Boat Projects (OpenStreetMap +
