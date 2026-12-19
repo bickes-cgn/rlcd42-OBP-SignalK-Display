@@ -49,6 +49,8 @@ void loop(unsigned long now);          // about once per second
 
 // boat position used by the pages (demo position in demo mode)
 Fix boat();
+// demo position and heading (radians) at millis() now; false when the setting "useSimuData" is off
+bool demoPosition(unsigned long now, Fix &boat, double &heading);
 
 // local anchor
 Watch &local();

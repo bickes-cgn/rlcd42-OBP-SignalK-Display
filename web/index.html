@@ -98,6 +98,9 @@ td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
   <div class="card"><b>Wetter (Seite Forecast)</b>
     <div class="mute">Ein Ort pro Zeile: <code>Name; Breite; L&auml;nge</code> (Grad mit Dezimalstellen, Norden/Osten positiv), bis zu 8 Orte. Dazu kommt automatisch &bdquo;Boot (GPS)&ldquo;, sobald Signal K eine Position liefert. Vorhersage von Open-Meteo (bestes Wettermodell f&uuml;r den Ort, f&uuml;r Deutschland ICON-D2 des DWD), st&uuml;ndlich Wind, B&ouml;en, Richtung, Luftdruck, Temperatur und Regen f&uuml;r 3 Tage; braucht Internet &uuml;ber das Bord-WLAN, Abruf st&uuml;ndlich, das Ger&auml;t speichert die Daten.</div>
     <textarea id="weatherPlaces" rows="3" style="width:100%;margin-top:8px;font-family:monospace" onchange="weatherChanged()"></textarea></div>
+  <div class="card"><b>Karte (Seite Map)</b>
+    <div class="mute">Die Karte kommt vom <i>Maps Converter</i> der Open Boat Projects (Server rechnet Kartenkacheln mit OpenSeaMap-Seezeichen in ein Schwarzwei&szlig;bild um). Voreingestellt ist der &ouml;ffentliche Server; ein eigener Server (Docker-Image <code>openboatprojects/maps_converter</code>, Port 8080) wird als <code>http://Adresse:8080</code> eingetragen, nur http. Braucht Internet &uuml;ber das Bord-WLAN, eine neue Karte wird geladen, wenn das Boot etwa 25 Pixel vom Bildmittelpunkt weg ist. Nicht f&uuml;r die Navigation.</div>
+    <div id="mapList"></div></div>
   <div class="card"><b>Daten f&uuml;r Batterie-, Solar-, Generator- und Wetterseiten</b>
     <div class="mute">Signal-K-Pfade der Messwerte, die das OBP60 von eigenen Sensoren liest.</div><div id="sensList"></div></div>
 </section>
@@ -137,6 +140,7 @@ var SETTINGS=[
  {k:"statusLine",l:"Kopfzeile anzeigen",b:1},
  {k:"displaycolor",l:"Darstellung",o:["Normal","Inverse"]},
  {k:"displayRotate",l:"Display um 180° drehen",b:1},
+ {k:"noGoAngle",l:"Toter Bereich auf den Windseiten: Am-Wind-Winkel in Grad (0 = aus)",n:1},
  {k:"calcTrueWnds",l:"Wahren Wind berechnen, wenn er fehlt",b:1},
  {k:"smoothCharts",l:"Diagramme glätten",b:1},
  {k:"useSimuData",l:"Simulationsdaten anzeigen",b:1},
@@ -161,6 +165,7 @@ var PAGE_HINTS={
  AnchorSignalK:"Ankeralarm des Signal-K-Plugins „Anchor Alarm“ (navigation.anchor.*): Anker werfen/lichten und Radius auf der Seite (DROP/RAISE, R −, R +), oben in der Karte „Anker“ oder in der App des Plugins. Das Gerät piept, wenn der Abstand größer als der Radius ist; jede Taste schaltet den Ton ab, bis der Alarm vorbei ist.",
  Tides:"Gezeiten: Kurve der nächsten 24 Stunden mit Hoch- (HW) und Niedrigwasser (NW) und die nächsten vier Zeiten. Orte unter Einstellungen > Gezeiten; Menütaste ORT wechselt den Ort. Daten: BSH-Pegel, Rijkswaterstaat (Niederlande) oder Open-Meteo. Mit dem Signal-K-Plugin signalk-tides kommt der Ort „Boot“ dazu.",
  Forecast:"Wettervorhersage im Stil der Gezeitenseite: Wind (dick), Böen (dünn), Richtungspfeile, Luftdruck (gestrichelt) und Regen (Balken) für 24/48/72 Stunden, darunter Wind jetzt, Wetter, Druck mit Tendenz und vier spätere Zeiten. Orte unter Einstellungen > Wetter, dazu „Boot (GPS)“. Menütasten: ORT wechselt den Ort, 24 H/48 H/72 H den Zeitraum. Daten: Open-Meteo.",
+ Map:"Karte mit der eigenen Position in der Mitte (Kreis) und einem Strich in Richtung des Steuerkurses (HDT), Norden oben, Maßstab unten links. Menütasten ZOOM − und ZOOM + (Zoom 8 bis 17). Karte vom Maps Converter (Einstellungen > Karte), braucht Internet. Ohne GPS und mit Simulationsdaten: Demo-Position vor der Hafeneinfahrt Juist.",
  Light:"Displaylicht an GPIO17 (LED-Leiste über MOSFET): Menütasten ON/OFF, −, +."};
 var PAGE_DEFAULTS={PowerHistory:["xdrBatSOC","xdrBatA","xdrSolV"]};
 var FLUIDS=["Diesel","Wasser","Grauwasser","Lebendwasser","Öl","Schwarzwasser","Benzin"];
@@ -251,6 +256,10 @@ function renderSettings(){
  var bs=$("bshSel");if(!bs.options.length)[["Deutschland (BSH, mit Windstau, \u00fcber SKN)","bsh",BSH_GAUGES],["Niederlande (Rijkswaterstaat, astronomisch, \u00fcber NAP)","rws",RWS_GAUGES]].forEach(function(grp){var og=document.createElement("optgroup");og.label=grp[0];grp[2].forEach(function(g){var o=document.createElement("option");o.value=grp[1]+":"+g[0];o.textContent=g[2];og.appendChild(o)});bs.appendChild(og)});
  var b=$("setList");b.innerHTML="";
  SETTINGS.forEach(function(s){b.appendChild(s.b?field(cfg.settings,s.k,s.l,"bool"):s.o?field(cfg.settings,s.k,s.l,"list",s.o):field(cfg.settings,s.k,s.l,"num",s.n))});
+ var m=$("mapList");m.innerHTML="";
+ m.appendChild(field(cfg.settings,"mapServer","Server","text"));
+ m.appendChild(field(cfg.settings,"mapType","Kartentyp","list",[["1","OpenStreetMap + OpenSeaMap"],["3","Google Street + OpenSeaMap"],["2","Google Hybrid + OpenSeaMap"],["4","Google Terrain + OpenSeaMap"],["5","OpenTopoMap + OpenSeaMap"],["6","Esri + OpenSeaMap"],["9","Free Nautical Charts (deutsche K\u00fcste, l\u00fcckenhaft)"]]));
+ m.appendChild(field(cfg.settings,"mapDither","Rasterung (Graustufen zu Schwarzwei\u00df)","list",[["1","Schwellwert (klar, Voreinstellung)"],["2","Floyd-Steinberg"],["3","Ordered"],["4","Atkinson"]]));
  var c=$("sensList");c.innerHTML="";
  SENSORS.forEach(function(s){c.appendChild(field(cfg.sensors,s[0],s[1],"path"))});
  var w=$("wifiList");w.innerHTML="";

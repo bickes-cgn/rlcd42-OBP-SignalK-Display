@@ -2,6 +2,7 @@
 #include <ArduinoJson.h>
 #include "ValueHistory.h"
 #include "Anchor.h"
+#include "NoGoZone.h"
 
 SystemInfo systemInfo;
 
@@ -36,7 +37,7 @@ extern PageDescription registerPageOneValue, registerPageTwoValues, registerPage
     registerPageBattery2, registerPageRollPitch, registerPageSolar, registerPageGenerator,
     registerPageXTETrack, registerPageFluid, registerPageSkyView, registerPageAutopilot,
     registerPageWeather, registerPagePowerHistory, registerPageLight, registerPageAnchorWatch,
-    registerPageAnchorSignalK, registerPageTides, registerPageForecast, registerPageSystemSK;
+    registerPageAnchorSignalK, registerPageTides, registerPageForecast, registerPageMap, registerPageSystemSK;
 
 static std::vector<PageDescription *> &allPages() {
     static std::vector<PageDescription *> list = {
@@ -47,7 +48,7 @@ static std::vector<PageDescription *> &allPages() {
         &registerPageKeelPosition, &registerPageRollPitch, &registerPageClock, &registerPageWeather,
         &registerPageBME280, &registerPageVoltage, &registerPageBattery, &registerPageBattery2,
         &registerPageSolar, &registerPageGenerator, &registerPagePowerHistory, &registerPageFluid, &registerPageSkyView,
-        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageTides, &registerPageForecast, &registerPageLight, &registerPageWhite};
+        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageTides, &registerPageForecast, &registerPageMap, &registerPageLight, &registerPageWhite};
     return list;
 }
 
@@ -166,7 +167,11 @@ void PageManager::begin() {
         if (ps.parameters.pageName == "AnchorWatch") anchorLocal = true;
         if (ps.parameters.pageName == "AnchorSignalK") anchorSk = true;
     }
-    if (anchorLocal || anchorSk) {
+    bool mapPage = false;
+    for (auto &ps : pages) {
+        if (ps.parameters.pageName == "Map") mapPage = true;
+    }
+    if (anchorLocal || anchorSk || mapPage) { // the map page uses the demo position of the anchor watch
         Anchor::Inputs in;
         in.lat = boatValues.findValueOrCreate("LAT");
         in.lon = boatValues.findValueOrCreate("LON");
@@ -428,6 +433,8 @@ void PageManager::draw() {
     if (menuActive && menuKey >= 0) commonData.keydata[menuKey].selected = true;
     if (header) displayFooter(commonData);
     int ret = ps.page->displayPage(ps.parameters);
+    // dead zone on the wind pages, drawn over the unchanged OBP60 page
+    if (isWindPage()) NoGoZone::draw(ps.parameters.pageName, cfg.setting("noGoAngle").toFloat(), commonData.fgcolor);
     if (ret & PAGE_UPDATE) displayNextPage();
 }
 

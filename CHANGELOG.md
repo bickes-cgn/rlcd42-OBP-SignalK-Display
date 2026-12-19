@@ -5,6 +5,21 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.11.0 – 2026-12-19
+
+- Neue Seite **Map**: Karte vom Maps Converter der Open Boat Projects (OpenStreetMap +
+  OpenSeaMap und andere, als Schwarzweißbild), eigene Position in der Mitte, Strich in
+  Kursrichtung, Maßstab, Menütasten ZOOM − / ZOOM + (8 bis 17). Einstellungen > Karte: Server,
+  Kartentyp, Rasterung. Demo-Position (auch der Ankerseiten) vor der Hafeneinfahrt Juist
+- **Toter Bereich** auf den Windseiten Wind, WindRose und WindRoseFlex: der Sektor beidseits
+  vom Bug, der nur durch Kreuzen erreichbar ist, schraffiert. Einstellung „Am-Wind-Winkel“
+  (Vorgabe 40°, 0 = aus)
+- WLAN des Bootes fest in der Firmware (Datei `src/wifi_secrets.h`, nicht im Repo): wird
+  genommen, wenn die Konfiguration kein WLAN hat oder das eingestellte nicht erreichbar ist
+- Sicherheitsmodus: nach drei Abstürzen hintereinander Start ohne Karte, Gezeiten und Wetter
+  auf der Systemseite, damit das Gerät erreichbar bleibt
+- Startmeldungen und WLAN-Status auf der seriellen Schnittstelle
+
 ## 0.10.0 – 2026-12-17
 
 - Neue Seite **Forecast** (Wettervorhersage im Stil der Gezeitenseite): Wind, Böen,

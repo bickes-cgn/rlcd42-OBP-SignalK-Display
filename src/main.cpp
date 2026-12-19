@@ -8,6 +8,7 @@
 #include <Preferences.h>
 #include <Wire.h>
 #include <ArduinoOTA.h>
+#include <esp_system.h>
 #include "Board.h"
 #include "AppConfig.h"
 #include "PageManager.h"
@@ -18,6 +19,7 @@
 #include "Audio.h"
 #include "Light.h"
 #include "Anchor.h"
+#include "MapView.h"
 #include "Tides.h"
 #include "Weather.h"
 
@@ -78,6 +80,27 @@ static bool saveConfig(const String &json) {
 }
 
 // ------------------------------------------------------------------- WiFi --
+// Built-in boat network (src/wifi_secrets.h, not in git): used when the configuration has no
+// WiFi, and tried in turn with the configured one while neither connects (every 20 s).
+#if __has_include("wifi_secrets.h")
+#include "wifi_secrets.h"
+#endif
+#ifndef WIFI_BUILTIN_SSID
+#define WIFI_BUILTIN_SSID ""
+#define WIFI_BUILTIN_PASS ""
+#endif
+static const unsigned long WIFI_SWITCH_MS = 20000;
+static bool useBuiltIn = false;
+static unsigned long lastWifiTry = 0;
+
+static void beginSta() {
+    bool builtIn = useBuiltIn || cfg.wifiSsid.length() == 0;
+    Serial.printf("WiFi: connecting to %s\n", builtIn ? WIFI_BUILTIN_SSID : cfg.wifiSsid.c_str());
+    if (builtIn) WiFi.begin(WIFI_BUILTIN_SSID, WIFI_BUILTIN_PASS);
+    else WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
+    lastWifiTry = millis();
+}
+
 static void startAp() {
     if (apOn) return;
     WiFi.mode(staConfigured ? WIFI_AP_STA : WIFI_AP);
@@ -96,7 +119,7 @@ static void stopAp() {
 static void startWifi() {
     WiFi.persistent(false);
     WiFi.setHostname(cfg.hostname.c_str());
-    staConfigured = cfg.wifiSsid.length() > 0;
+    staConfigured = cfg.wifiSsid.length() > 0 || strlen(WIFI_BUILTIN_SSID) > 0;
     apOn = false;
     staPaused = false;
     everConnected = false;
@@ -104,7 +127,7 @@ static void startWifi() {
     if (staConfigured) {
         WiFi.mode(WIFI_STA);
         WiFi.setAutoReconnect(true);
-        WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
+        beginSta();
     } else {
         startAp();
     }
@@ -128,6 +151,12 @@ static void wifiHousekeeping(unsigned long now) {
     bool connected = staConfigured && WiFi.status() == WL_CONNECTED;
     int apClients = apOn ? WiFi.softAPgetStationNum() : 0;
     if (apClients > 0) lastApClient = now;
+    static bool wasConnected = false;
+    if (connected != wasConnected) {
+        wasConnected = connected;
+        if (connected) Serial.printf("WiFi: connected, %s\n", WiFi.localIP().toString().c_str());
+        else Serial.println("WiFi: not connected");
+    }
     if (connected) {
         lastConnected = now;
         everConnected = true;
@@ -152,8 +181,13 @@ static void wifiHousekeeping(unsigned long now) {
             staPaused = true;
         } else if (staPaused && apClients == 0 && now - lastApClient > STA_RESUME_MS) {
             WiFi.setAutoReconnect(true);
-            WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
+            beginSta();
             staPaused = false;
+        } else if (!staPaused && cfg.wifiSsid.length() && strlen(WIFI_BUILTIN_SSID) &&
+                   cfg.wifiSsid != WIFI_BUILTIN_SSID && now - lastWifiTry > WIFI_SWITCH_MS) {
+            useBuiltIn = !useBuiltIn; // the other network
+            WiFi.disconnect();
+            beginSta();
         }
     }
     // the user closed the system page himself: do not take it away later
@@ -165,7 +199,7 @@ static void wifiHousekeeping(unsigned long now) {
     st.wifiApIp = apOn ? WiFi.softAPIP().toString() : String();
     st.wifiClientOn = staConfigured;
     st.wifiClientConnected = connected;
-    st.wifiClientSSID = cfg.wifiSsid;
+    st.wifiClientSSID = (useBuiltIn || cfg.wifiSsid.length() == 0) ? String(WIFI_BUILTIN_SSID) : cfg.wifiSsid;
     st.wifiClientIp = connected ? WiFi.localIP().toString() : String();
     st.skConnected = signalk.connected();
     st.skServer = signalk.server();
@@ -323,8 +357,28 @@ static void bootScreen(const String &line) {
     d.nextPage();
 }
 
+// safe mode: after 3 crashes in a row (panic or watchdog) the device starts without the
+// background downloads (map, tides, weather) and on the system page, so it stays reachable over
+// WiFi for a new firmware or a changed configuration. The counter survives a crash reset
+// (RTC memory) and is cleared after 2 minutes of running.
+RTC_NOINIT_ATTR static uint32_t crashMagic, crashCount;
+static bool safeMode = false;
+
+static void checkCrashes() {
+    esp_reset_reason_t r = esp_reset_reason();
+    bool crash = r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT;
+    if (crashMagic != 0x5AFE0042 || !crash) crashCount = 0;
+    crashMagic = 0x5AFE0042;
+    if (crash) crashCount++;
+    safeMode = crashCount >= 3;
+    if (crash) Serial.printf("restart after crash (reason %d), %u in a row%s\n", (int)r, (unsigned)crashCount,
+                             safeMode ? ": safe mode" : "");
+}
+
 void setup() {
     Serial.begin(115200);
+    checkCrashes();
+    Serial.printf("RLCD42 %s starting\n", FW_VERSION);
 
     bool panelOk = panel.begin();
     getdisplay().setFlush([](const uint8_t *frame, uint16_t, uint16_t) { panel.show(frame); });
@@ -361,17 +415,25 @@ void setup() {
     // clock from the internet when the boat WiFi has it (GPS time from Signal K comes first)
     configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
     // tides: only when the page is in use
-    for (const auto &p : cfg.pages) {
-        if (p.type == "Tides") {
-            Tides::begin(cfg.setting("tidePlaces"), []() { return signalk.server(); }, cfg.skToken,
-                         []() { return pm->store.utcNow(millis()); });
-            break;
+    if (!safeMode) {
+        for (const auto &p : cfg.pages) {
+            if (p.type == "Tides") {
+                Tides::begin(cfg.setting("tidePlaces"), []() { return signalk.server(); }, cfg.skToken,
+                             []() { return pm->store.utcNow(millis()); });
+                break;
+            }
         }
-    }
-    for (const auto &p : cfg.pages) {
-        if (p.type == "Forecast") {
-            Weather::begin(cfg.setting("weatherPlaces"), boatPosition, []() { return pm->store.utcNow(millis()); });
-            break;
+        for (const auto &p : cfg.pages) {
+            if (p.type == "Map") {
+                MapView::begin(cfg.setting("mapServer"), cfg.setting("mapType").toInt(), cfg.setting("mapDither").toInt());
+                break;
+            }
+        }
+        for (const auto &p : cfg.pages) {
+            if (p.type == "Forecast") {
+                Weather::begin(cfg.setting("weatherPlaces"), boatPosition, []() { return pm->store.utcNow(millis()); });
+                break;
+            }
         }
     }
     WebUI::begin(cfg, *pm, signalk, saveConfig);
@@ -381,7 +443,8 @@ void setup() {
     wifiHousekeeping(millis());
     // without WiFi settings the system page tells how to reach the setup page
     if (!staConfigured) pm->showSystemPage(true);
-    pm->holdStartScreen(); // the start screen stays until a key is pressed
+    if (safeMode) pm->showSystemPage(true); // no user page that might crash again
+    else pm->holdStartScreen();             // the start screen stays until a key is pressed
 }
 
 void loop() {
@@ -397,6 +460,7 @@ void loop() {
     if (now - lastSecond >= 1000) {
         lastSecond = now;
         wifiHousekeeping(now);
+        if (now > 120000) crashCount = 0; // running long enough: not a crash loop
         double la, lo;
         if (pm->position(la, lo)) {
             boatLat = la;

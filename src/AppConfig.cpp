@@ -111,8 +111,12 @@ static const DefaultSetting defaultSettings[] = {
     {"flashLED", "Off"},
     {"buzzerPower", "50"},       // speaker volume 0..100 %, 0 = off
     {"keyBeep", "true"},         // short tone on every button press
+    {"noGoAngle", "40"},         // wind pages: dead zone, smallest angle to the wind (degrees), 0 = off
     {"tidePlaces", "Helgoland;bsh:helgoland_binnenhafen|Cuxhaven;bsh:cuxhaven_steubenhoeft"}, // page Tides, see Tides.h
     {"weatherPlaces", "Helgoland;54.18;7.89|Cuxhaven;53.87;8.72"}, // page Forecast, see Weather.h
+    {"mapServer", "http://norbert-walter.dnshome.de"}, // page Map: Maps Converter server, see MapView.h
+    {"mapType", "1"},            // 1 OpenStreetMap + OpenSeaMap, 2..4 Google, 5 OpenTopoMap, 6 Esri, 9 FreeNauticalChart
+    {"mapDither", "1"},          // 1 threshold, 2 Floyd-Steinberg, 3 ordered, 4 Atkinson
     {"powerMode", "Max Power"},
 };
 

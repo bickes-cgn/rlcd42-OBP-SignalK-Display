@@ -93,7 +93,8 @@ static void load() {
 }
 
 // --- demo -------------------------------------------------------------------------
-static const double DEMO_LAT = 54.3905, DEMO_LON = 10.1890; // Kiel fjord off Laboe
+// Juist, in the fairway about 100 m south of the harbour entrance (Wadden side)
+static const double DEMO_LAT = 53.6697, DEMO_LON = 6.9974;
 
 struct DemoState { Fix boat; double heading, depth, aws; };
 
@@ -107,6 +108,15 @@ static DemoState demoAt(double t) {
     d.depth = 5.8 + 0.25 * sin(t / 1300.0);
     d.aws = 7 + 2 * sin(t / 400.0) + 0.8 * sin(t / 23.0);
     return d;
+}
+
+bool demoPosition(unsigned long now, Fix &boat, double &heading) {
+    if (!demoAllowed) return false;
+    DemoState d = demoAt((double)(unsigned long)(now - (demoActive ? demoT0 : 0)) / 1000.0);
+    boat = d.boat;
+    boat.valid = true;
+    heading = d.heading;
+    return true;
 }
 
 static void clearTrack() {

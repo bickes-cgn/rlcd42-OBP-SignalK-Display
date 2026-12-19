@@ -89,6 +89,15 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
   Open-Meteo-Vorhersage (HTTP) für die Orte der Einstellung „weatherPlaces“ und „Boot (GPS)“
   (Position aus `PageManager::position()`, neu laden ab 5 km), stündlich, Speicher `/weather.json`;
   Menütasten ORT und 24/48/72 H, FRAM-Ersatz 0x13/0x14
+- `src/MapView.*` + `src/PageMap.cpp` – Seite „Map“: Bild 480 × 340 (1 Bit) vom Maps Converter
+  (`get_image_json`, oformat=4, Web-Mercator mit 256-px-Kacheln), Rand 40 px, Neuladen ab 25 px
+  Versatz, Task nur solange die Seite gezeigt wird; Einstellungen mapServer/mapType/mapDither,
+  Zoom im FRAM-Ersatz 0x15; ohne GPS Demo-Position `Anchor::demoPosition()` (Juist 53.6697/6.9974)
+- `src/NoGoZone.*` – toter Bereich auf den Windseiten, vom PageManager nach der OBP60-Seite gezeichnet
+  (Einstellung noGoAngle; Seite Wind: Modus/Größe aus FRAM_WIND_MODE/FRAM_WIND_SIZE, Lupe = 3·Winkel−30)
+- WLAN: `src/wifi_secrets.h` (in .gitignore, Vorlage `wifi_secrets.example.h`) mit dem Bord-WLAN;
+  `beginSta()` in main.cpp wechselt alle 20 s zwischen eingestelltem und eingebautem WLAN.
+  Sicherheitsmodus nach 3 Abstürzen (RTC-Zähler, `checkCrashes()`)
 - `src/AppConfig.*` – Konfiguration als JSON (`/config.json` auf LittleFS)
 - `src/WebUI.*` – Webserver; Oberfläche in `web/index.html`
 - `lib/obp60/` – OBP60-Seiten und Hilfsfunktionen; Herkunft in `lib/obp60/UPSTREAM.md`
@@ -132,5 +141,9 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
    ist in Flussmündungen und Häfen ungenau. PEGELONLINE hat keine Vorhersagen (nur Messwerte).
    „Boot (Signal K)“ mit dem Plugin signalk-tides noch nicht geprüft. Ostsee-Pegel des BSH haben
    keine HW/NW und sind nicht in der Liste. Rijkswaterstaat (Vlissingen) auf dem Board geprüft (2026-12-17).
+9. 2026-12-19: Nach dem Anhängen der Seite Map per /api/config war das Gerät nicht mehr im WLAN
+   und die Konfiguration stand danach auf Grundeinstellung (Gerätename „rlcd42“, 8 Seiten).
+   Ursache ungeklärt. Per USB 0.11.0 aufgespielt, Konfiguration vom 17.12. zurückgespielt.
+   Map und toter Bereich auf dem Board geprüft. Bei Änderungen an der Seitenliste darauf achten.
 8. Wetterseite Forecast mit Open-Meteo auf dem Board geprüft (2026-12-17); „Boot (GPS)“ mit echter
    Position noch prüfen.

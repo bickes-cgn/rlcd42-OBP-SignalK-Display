@@ -5,3 +5,4 @@ tools/sim/out/
 tools/sim/all/
 tools/sim/hwout/
 tools/sim/ext/
+src/wifi_secrets.h
