@@ -5,6 +5,19 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.13.0 – 2026-12-19
+
+- Neue Seite **AnchorMap**: Ankerwache des Geräts (wie AnchorWatch) auf der Seekarte, Anker
+  in der Mitte, Alarmkreis, Spur, Boot mit Steuerkurs, Zoom passt sich dem Radius an,
+  Zustand, Abstand, Radius und Maximum oben rechts; Tasten DROP/RAISE, R −, R +. Position aus
+  Signal K (navigation.position) oder Demo. Bei Alarm springt die Anzeige auf AnchorMap,
+  wenn es keine Seite AnchorWatch gibt
+- Ankerwache startet wieder mit **Anker unten**: ein gesetzter Anker bleibt über einen
+  Neustart erhalten, damit ein Stromausfall vor Anker die Wache nicht abschaltet; die Demo
+  startet mit gesetztem Anker
+- Fluid-Seite: oben links steht der eingestellte Tankinhalt (Diesel, Wasser …) statt „Fluid“
+- Karte: Hinweis „Pfeil 10 min“ entfernt (der Pfeil bleibt)
+
 ## 0.12.0 – 2026-12-19
 
 - Karte: der Pfeil zeigt, wo das Boot in **10 Minuten** ist (Kurs und Fahrt über Grund,

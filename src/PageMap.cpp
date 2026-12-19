@@ -164,7 +164,7 @@ public:
         else if (!isnan(hd)) heading(hd, 30, false); // standing still or no speed: heading only
         boat();
 
-        label(6, TOP + 16, "Zoom " + String(zoom) + (arrow ? ", Pfeil 10 min" : ""));
+        label(6, TOP + 16, "Zoom " + String(zoom));
         if (drawn && st.length()) label(394, TOP + 16, st, true);
         scale(la);
         int mtype = commonData->config->getString("mapType").toInt();

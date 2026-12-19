@@ -433,7 +433,7 @@ void setup() {
             }
         }
         for (const auto &p : cfg.pages) {
-            if (p.type == "Map") {
+            if (p.type == "Map" || p.type == "AnchorMap") {
                 MapView::begin(cfg.setting("mapServer"), cfg.setting("mapType").toInt(), cfg.setting("mapDither").toInt());
                 break;
             }

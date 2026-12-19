@@ -37,7 +37,7 @@ extern PageDescription registerPageOneValue, registerPageTwoValues, registerPage
     registerPageBattery2, registerPageRollPitch, registerPageSolar, registerPageGenerator,
     registerPageXTETrack, registerPageFluid, registerPageSkyView, registerPageAutopilot,
     registerPageWeather, registerPagePowerHistory, registerPageLight, registerPageAnchorWatch,
-    registerPageAnchorSignalK, registerPageTides, registerPageForecast, registerPageMap, registerPageSystemSK;
+    registerPageAnchorSignalK, registerPageTides, registerPageForecast, registerPageMap, registerPageAnchorMap, registerPageSystemSK;
 
 static std::vector<PageDescription *> &allPages() {
     static std::vector<PageDescription *> list = {
@@ -48,7 +48,7 @@ static std::vector<PageDescription *> &allPages() {
         &registerPageKeelPosition, &registerPageRollPitch, &registerPageClock, &registerPageWeather,
         &registerPageBME280, &registerPageVoltage, &registerPageBattery, &registerPageBattery2,
         &registerPageSolar, &registerPageGenerator, &registerPagePowerHistory, &registerPageFluid, &registerPageSkyView,
-        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageTides, &registerPageForecast, &registerPageMap, &registerPageLight, &registerPageWhite};
+        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageTides, &registerPageForecast, &registerPageMap, &registerPageAnchorMap, &registerPageLight, &registerPageWhite};
     return list;
 }
 
@@ -164,7 +164,7 @@ void PageManager::begin() {
     // anchor watch in the background, as soon as one of the anchor pages is configured
     bool anchorLocal = false, anchorSk = false;
     for (auto &ps : pages) {
-        if (ps.parameters.pageName == "AnchorWatch") anchorLocal = true;
+        if (ps.parameters.pageName == "AnchorWatch" || ps.parameters.pageName == "AnchorMap") anchorLocal = true;
         if (ps.parameters.pageName == "AnchorSignalK") anchorSk = true;
     }
     bool mapPage = false;
@@ -380,10 +380,19 @@ void PageManager::loop() {
     String jump = Anchor::takeJumpRequest();   // new anchor alarm: show its page
     if (jump.length()) {
         startHold = false;
-        for (size_t i = 0; i < pages.size(); i++) {
-            if (pages[i].parameters.pageName == jump) {
+        // the local watch is also shown by AnchorMap: that one when there is no AnchorWatch page
+        for (int pass = 0; pass < 2; pass++) {
+            String want = pass == 0 ? jump : (jump == "AnchorWatch" ? String("AnchorMap") : String());
+            int found = -1;
+            for (size_t i = 0; i < pages.size() && want.length(); i++) {
+                if (pages[i].parameters.pageName == want) {
+                    found = i;
+                    break;
+                }
+            }
+            if (found >= 0) {
                 showSystemPage(false);
-                gotoPage(i);
+                gotoPage(found);
                 break;
             }
         }
@@ -435,7 +444,25 @@ void PageManager::draw() {
     int ret = ps.page->displayPage(ps.parameters);
     // dead zone on the wind pages, drawn over the unchanged OBP60 page
     if (isWindPage()) NoGoZone::draw(ps.parameters.pageName, cfg.setting("noGoAngle").toFloat(), commonData.fgcolor);
+    if (ps.parameters.pageName == "Fluid") fluidTitle(ps.parameters.pageNumber);
     if (ret & PAGE_UPDATE) displayNextPage();
+}
+
+// Fluid page: the OBP60 page writes "Fluid" top left; the tank content (setting of the page,
+// same index as its symbol) goes in its place, without changing the OBP60 code
+void PageManager::fluidTitle(int pageNumber) {
+    // display font: Latin-1 0xA0..0xFF at 0x80..0xDF, "\xB6" = Ö
+    static const char *names[] = {"Diesel", "Wasser", "Grauwasser", "Lebendwasser", "\xB6l", "Schwarzwasser", "Benzin"};
+    int type = config.getInt(String("page") + String(pageNumber) + "fluid", 0);
+    if (type < 0 || type > 6) return;
+    getdisplay().setFont(&Ubuntu_Bold12pt8b);
+    int16_t x1, y1;
+    uint16_t w, h;
+    getdisplay().getTextBounds("Fluid", 20, 60, &x1, &y1, &w, &h);
+    getdisplay().fillRect(x1 - 1, y1 - 1, w + 2, h + 2, commonData.bgcolor);
+    getdisplay().setTextColor(commonData.fgcolor);
+    getdisplay().setCursor(20, 60);
+    getdisplay().print(names[type]);
 }
 
 // --- navigation ---------------------------------------------------------------

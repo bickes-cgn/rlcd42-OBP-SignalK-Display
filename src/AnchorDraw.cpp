@@ -8,7 +8,7 @@ namespace AnchorDraw {
 static const int16_t CX = 132, CY = 150, R = 118; // plot circle
 
 // small anchor symbol, centre at x/y
-static void anchorSymbol(int16_t x, int16_t y, uint16_t fg) {
+void anchorSymbol(int16_t x, int16_t y, uint16_t fg) {
     getdisplay().drawCircle(x, y - 8, 2, fg);
     getdisplay().drawFastVLine(x, y - 6, 15, fg);
     getdisplay().drawFastVLine(x + 1, y - 6, 15, fg);
@@ -21,7 +21,7 @@ static void anchorSymbol(int16_t x, int16_t y, uint16_t fg) {
 }
 
 // GPS position as 54°23.430'N / 10°11.340'E ("\x90" is the degree sign of the display font)
-static String degMin(double v, char pos, char neg) {
+String degMin(double v, char pos, char neg) {
     char hemi = v < 0 ? neg : pos;
     v = fabs(v);
     int deg = (int)v;
@@ -36,7 +36,7 @@ static String degMin(double v, char pos, char neg) {
 }
 
 // text with a background box so the dotted frame does not run through it
-static void label(int16_t x, int16_t y, const String &text, bool right, uint16_t fg, uint16_t bg) {
+void label(int16_t x, int16_t y, const String &text, bool right, uint16_t fg, uint16_t bg) {
     int16_t x1, y1;
     uint16_t tw, th;
     getdisplay().getTextBounds(text, 0, 0, &x1, &y1, &tw, &th);
