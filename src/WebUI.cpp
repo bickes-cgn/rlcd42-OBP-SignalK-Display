@@ -6,6 +6,8 @@
 #include "OBP60Extensions.h"
 #include "Light.h"
 #include "Anchor.h"
+#include "BoardRtc.h"
+#include <time.h>
 #include "web_index.h"
 
 namespace WebUI {
@@ -80,6 +82,12 @@ static void handleState() {
     sys["version"] = FW_VERSION;
     sys["uptime"] = millis() / 1000;
     sys["heap"] = systemInfo.freeHeap;
+    // clocks in UTC seconds (0 = not set): system clock (NTP or board RTC), board RTC, Signal K
+    time_t clk = time(nullptr);
+    sys["clock"] = clk > BoardRtc::PLAUSIBLE ? (long long)clk : 0;
+    sys["rtc"] = (long long)BoardRtc::read();
+    sys["rtcCtrl"] = BoardRtc::control1();
+    sys["skTime"] = (long long)pm->store.utcNow(millis());
     JsonObject light = doc["light"].to<JsonObject>();
     light["on"] = Light::on();
     light["level"] = Light::level();

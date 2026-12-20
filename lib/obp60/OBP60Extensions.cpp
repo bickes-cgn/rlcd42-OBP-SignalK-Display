@@ -443,15 +443,17 @@ void displayHeader(CommonData &commonData, GwApi::BoatValue *date, GwApi::BoatVa
         drawTextCenter(211, 9, String(commonData.data.actpage));
         heartbeat = !heartbeat;
 
-        // Date and time (from Signal K navigation.datetime)
+        // Date and time: the clock of the device (internet time, board RTC) or Signal K
+        // navigation.datetime, see PageManager::updateSensors. Always the real time, also with
+        // demo data: the formatter would put in its fixed demo time "11:36 01.01.2022".
         double tz = commonData.config->getString(commonData.config->timeZone).toDouble();
         getdisplay().setTextColor(commonData.fgcolor);
         getdisplay().setFont(&Ubuntu_Bold8pt8b);
         getdisplay().setCursor(230, 15);
         if(date->valid == true){
-            String acttime = formatValue(time, commonData).svalue;
+            String acttime = formatValue(time, commonData, true).svalue;
             acttime = acttime.substring(0, 5);
-            String actdate = formatValue(date, commonData).svalue;
+            String actdate = formatValue(date, commonData, true).svalue;
             getdisplay().print(acttime);
             getdisplay().print(" ");
             getdisplay().print(actdate);

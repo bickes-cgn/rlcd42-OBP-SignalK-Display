@@ -89,6 +89,11 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
   Open-Meteo-Vorhersage (HTTP) für die Orte der Einstellung „weatherPlaces“ und „Boot (GPS)“
   (Position aus `PageManager::position()`, neu laden ab 5 km), stündlich, Speicher `/weather.json`;
   Menütasten ORT und 24/48/72 H, FRAM-Ersatz 0x13/0x14
+- `src/BoardRtc.*` – Echtzeituhr PCF85063 (I²C 0x51, UTC): stellt beim Start die Systemuhr; bekommt die
+  NTP-Zeit bzw. ohne Internet die Signal-K-Zeit (ab 2025); STOP-Bit wird beim Start gelöscht.
+  Kopfzeile: Systemuhr vor navigation.datetime (Server ohne GPS-Fix sendete 01.01.2022)
+- Offline: Gezeiten `/tides.json`, Wetter `/weather.json`, Karte `/map/z<zoom>.bin` (je Zoomstufe das
+  letzte Bild) bleiben gespeichert, bis neue Daten kommen
 - `src/MapView.*` + `src/PageMap.cpp` – Seite „Map“: Bild 480 × 340 (1 Bit) vom Maps Converter
   (`get_image_json`, oformat=4, Web-Mercator mit 256-px-Kacheln), Rand 40 px, Neuladen ab 25 px
   Versatz, Task nur solange die Seite gezeigt wird; Einstellungen mapServer/mapType/mapDither,

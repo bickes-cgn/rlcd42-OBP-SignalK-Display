@@ -5,6 +5,21 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.14.0 – 2026-12-20
+
+- Offline: Daten aus dem Netz bleiben gespeichert, bis neue kommen
+  - Karte: jedes geladene Bild im Flash, je Zoomstufe eine Datei (`/map/z<zoom>.bin`, je 20 kB).
+    Ohne Netz zeigt die Seite das gespeicherte Bild („offline map“), solange die Position darauf liegt;
+    ein gespeichertes Bild, das die Position abdeckt, wird ohne Abruf beim Server verwendet
+  - Uhrzeit: Zeit aus dem Internet (NTP) bzw. ohne Internet von Signal K (ab 2025 plausibel) wird in
+    die Echtzeituhr des Boards (PCF85063) geschrieben; nach einem Neustart ohne Netz stimmt die Uhr
+  - Gezeiten und Wetter waren schon gespeichert (`/tides.json`, `/weather.json`)
+- Kopfzeile: Datum und Uhrzeit immer aktuell (aus 0.13.2, nicht einzeln veröffentlicht): Systemuhr
+  (NTP oder Echtzeituhr) vor navigation.datetime von Signal K; die feste Demo-Zeit „12:00 01.01.2024“
+  entfällt, auch mit Demodaten (Kopfzeile in `lib/obp60/OBP60Extensions.cpp`). Ein Server ohne GPS-Fix
+  kann ein falsches Datum senden (an Bord gesehen: 01.01.2022)
+- `/api/state` zeigt unter `sys` die Uhren (`clock`, `rtc`, `skTime`)
+
 ## 0.13.1 – 2026-12-19
 
 - Demo-Position (Ankerseiten, Karte) 100 m weiter östlich: 53.6697 N, 6.9989 E

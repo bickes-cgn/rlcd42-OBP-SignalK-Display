@@ -22,6 +22,8 @@
 #include "MapView.h"
 #include "Tides.h"
 #include "Weather.h"
+#include "BoardRtc.h"
+#include <esp_sntp.h>
 
 // drawing a page needs far more stack than the 8 kB of the default loop task
 SET_LOOP_TASK_STACK_SIZE(32 * 1024);
@@ -35,6 +37,8 @@ static Buttons buttons;
 static SkClient signalk;
 static Preferences prefs;
 static void saveFram();
+static volatile bool ntpSynced = false; // set by SNTP, handled in loop()
+static bool ntpEver = false;            // internet time since the start
 
 static bool staConfigured = false;
 static bool apOn = false;
@@ -405,6 +409,8 @@ void setup() {
     Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
     Wire.beginTransmission(SHTC3_ADDR);
     hasShtc3 = Wire.endTransmission() == 0;
+    // clock from the board RTC until the network delivers a time
+    BoardRtc::begin();
     analogSetPinAttenuation(BATTERY_ADC_PIN, ADC_11db);
     readBoardSensors();
 
@@ -422,6 +428,7 @@ void setup() {
                         []() { return signalk.commandStatus(); });
     signalk.startTask();
     // clock from the internet when the boat WiFi has it (GPS time from Signal K comes first)
+    sntp_set_time_sync_notification_cb([](struct timeval *) { ntpSynced = true; });
     configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
     // tides: only when the page is in use
     if (!safeMode) {
@@ -456,6 +463,27 @@ void setup() {
     else pm->holdStartScreen();             // the start screen stays until a key is pressed
 }
 
+// keeps the network time in the board RTC: internet time (NTP, about hourly) first; without
+// internet the time of Signal K (navigation.datetime, GPS) every 10 minutes, if plausible
+static void keepTime(unsigned long now) {
+    static unsigned long lastSk = 0;
+    if (ntpSynced) {
+        ntpSynced = false;
+        ntpEver = true;
+        BoardRtc::write(time(nullptr));
+        return;
+    }
+    if (ntpEver || (lastSk && now - lastSk < 600000)) return;
+    double sk = pm->store.utcNow(now);
+    if (sk < BoardRtc::PLAUSIBLE) return;
+    lastSk = now;
+    if (time(nullptr) < BoardRtc::PLAUSIBLE) { // system clock not set yet (no RTC, no NTP)
+        struct timeval tv = {(time_t)sk, 0};
+        settimeofday(&tv, nullptr);
+    }
+    BoardRtc::write((time_t)sk);
+}
+
 void loop() {
     static unsigned long lastSecond = 0, lastSensors = 0, lastPersist = 0;
     unsigned long now = millis();
@@ -475,6 +503,7 @@ void loop() {
             boatLat = la;
             boatLon = lo;
         }
+        keepTime(now);
     }
     if (now - lastSensors >= 10000) {
         lastSensors = now;

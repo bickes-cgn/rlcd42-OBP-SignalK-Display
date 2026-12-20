@@ -307,13 +307,24 @@ void PageManager::updateSensors(unsigned long now) {
     }
     d.BatteryChargeStatus = 0;
 
-    // clock that keeps running between the time stamps of the server
-    double utc = store.utcNow(now);
-    if (utc <= 0 && ::time(nullptr) > 1700000000) utc = (double)::time(nullptr); // NTP
+    // clock: the system clock when it is set (internet time NTP, or the board RTC that keeps the
+    // last network time, see BoardRtc), else navigation.datetime from Signal K, running on between
+    // its time stamps. The system clock comes first because a server without GPS fix or RTC may
+    // send a wrong date (seen on board: 01.01.2022).
+    bool ntp = ::time(nullptr) > 1700000000;
+    double utc = ntp ? (double)::time(nullptr) : store.utcNow(now);
     if (utc > 0) {
         time_t t = (time_t)utc;
         gmtime_r(&t, &d.rtcTime);
         d.rtcValid = true;
+        // header date/time: always this clock with NTP; without NTP the Signal K value (set by
+        // store.apply) or, when it timed out, its running clock. Never the fixed demo time.
+        if (ntp || !date->valid || !time->valid) {
+            double days = floor(utc / 86400.0);
+            date->value = days;
+            time->value = utc - days * 86400.0;
+            date->valid = time->valid = true;
+        }
     } else {
         d.rtcValid = false;
     }
