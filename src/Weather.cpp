@@ -83,10 +83,13 @@ String compass(float dir) {
     return names[(int)lround(fmodf(dir + 360.0f, 360.0f) / 45.0f) % 8];
 }
 
+static const float BFT_LIMITS[] = {1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64};
+
+float beaufortLimit(int bft) { return bft < 1 ? 0 : BFT_LIMITS[(bft > 12 ? 12 : bft) - 1]; }
+
 int beaufort(float kn) {
-    static const float limits[] = {1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64};
     int b = 0;
-    while (b < 12 && kn >= limits[b]) b++;
+    while (b < 12 && kn >= BFT_LIMITS[b]) b++;
     return b;
 }
 

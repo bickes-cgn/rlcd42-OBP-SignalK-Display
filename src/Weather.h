@@ -38,6 +38,7 @@ float at(const Place &p, double t, float Hour::*field);
 const Hour *hourAt(const Place &p, double t);   // the hour that contains t
 
 String compass(float dir);        // "SW"
+float beaufortLimit(int bft); // lower limit of a wind force in knots (1..12)
 int beaufort(float kn);
 String weatherText(int code);     // short German text, display encoding
 

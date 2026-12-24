@@ -72,6 +72,24 @@ Der gewählte Punkt erscheint invers. Nach dem letzten Punkt hebt BOOT die Auswa
 
 Die zuletzt gezeigte Seite und die Modi der Seiten bleiben über einen Neustart erhalten.
 
+## Einzelwert am Display auswählen (Seite SelectValue)
+
+Die Menütaste `WERT` öffnet eine Liste aller Werte, die der Signal-K-Server gerade kennt, als Baum
+(`electrical` → `batteries.house` → `voltage`). In der Liste:
+
+| Taste | kurz | lang |
+|-------|------|------|
+| **BOOT** (links) | nächste Zeile | Gruppe öffnen / Wert übernehmen |
+| **KEY** (rechts) | eine Ebene zurück, ganz oben: Liste schließen | Systemseite |
+
+Der gewählte Wert bleibt über einen Neustart erhalten. Die Seite kann mehrfach in der Seitenliste
+stehen, jede merkt sich ihren Wert (nach ihrer Position in der Liste).
+
+## Displaylicht
+
+LED-Filament über einen MOSFET IRF3708 an GPIO17: Schaltplan und Prüfschritte in
+[docs/displaylicht.md](docs/displaylicht.md). Bedienung auf der Seite **Light** oder in der Weboberfläche.
+
 ## Töne
 
 Ein Lautsprecher an der MX1.25-Buchse des Boards (liegt bei) gibt Töne über den Codec ES8311 aus:

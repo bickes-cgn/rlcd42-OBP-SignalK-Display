@@ -1,4 +1,4 @@
-// Light page: switches and dims the display light (LED strip at GPIO17, see Light.h).
+// Light page: switches and dims the display light (LED filament at GPIO17, see Light.h).
 // Soft keys: ON/OFF, "-" darker, "+" brighter (switches on when off).
 #include "Pagedata.h"
 #include "OBP60Extensions.h"

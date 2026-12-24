@@ -1,5 +1,6 @@
-// Display light: LED strip beside the reflective display ("Streiflicht"),
-// switched by a MOSFET at GPIO17 with PWM (20 kHz, inaudible).
+// Display light: 3 V LED filament beside the reflective display ("Streiflicht"),
+// switched by an IRF3708 (N channel, low side) at GPIO17 with PWM (1 kHz).
+// Wiring: docs/displaylicht.md
 // GPIO17 must not drive LEDs directly: it delivers 3.3 V and a few mA only.
 // State (on/off and brightness step) is kept in the FRAM replacement, so it
 // survives a restart.

@@ -112,7 +112,7 @@ static const DefaultSetting defaultSettings[] = {
     {"buzzerPower", "50"},       // speaker volume 0..100 %, 0 = off
     {"keyBeep", "true"},         // short tone on every button press
     {"noGoAngle", "40"},         // wind pages: dead zone, smallest angle to the wind (degrees), 0 = off
-    {"tidePlaces", "Helgoland;bsh:helgoland|Borkum; bsh:borkum_fischerbalje|Knock; bsh:knock|Langeoog; bsh:langeoog|"
+    {"tidePlaces", "Helgoland;bsh:helgoland_binnenhafen|Borkum; bsh:borkum_fischerbalje|Knock; bsh:knock|Langeoog; bsh:langeoog|"
                    "Norderney; bsh:norderney_riffgat|Wangerooge Hafen; bsh:wangerooge_hafen|Vlissingen; rws:vlissingen"}, // page Tides, see Tides.h
     {"weatherPlaces", "Helgoland;54.18;7.89|Cuxhaven;53.87;8.72|Emden;53.35;7.19|Norderney;53.70;7.16"}, // page Forecast, see Weather.h
     {"mapServer", "http://norbert-walter.dnshome.de"}, // page Map: Maps Converter server, see MapView.h

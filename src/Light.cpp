@@ -5,8 +5,11 @@
 namespace Light {
 
 static const int PWM_CHANNEL = 0;     // LEDC channel (the speaker uses I2S, not LEDC)
-static const int PWM_FREQ = 20000;    // Hz
-static const int PWM_BITS = 11;       // 80 MHz / 20 kHz = 4000 steps -> 11 bit fit
+// 1 kHz: far above visible flicker, and slow enough for the big gate of the IRF3708. Its gate
+// charge (24 nC) through 100 ohm takes about 2 us per edge; at 20 kHz the pulses of the lowest
+// steps (0.3 us and 1.5 us) would be shorter than that and the light would stay dark.
+static const int PWM_FREQ = 1000;     // Hz
+static const int PWM_BITS = 14;       // step 1 (0.6 %) = 6 us on per ms
 static bool isOn = false;
 static int lvl = 5;
 

@@ -273,8 +273,10 @@ static float bshNumber(JsonVariantConst v) {
 // BSH water level forecast: 10 minute curve (astronomical before now, forecast with surge after)
 // and the official high and low waters, which replace the extremes found in the curve.
 static String loadBsh(const String &id, std::vector<Extreme> &ext) {
+    // "helgoland" was the wrong default up to 0.14.0 and may still be in the configuration
+    String gauge = id == "helgoland" ? String("helgoland_binnenhafen") : id;
     String url = "https://gdi.bsh.de/ldproxy/rest/services/WaterLevelForecast/collections/"
-                 "waterlevelforecastdata/items/" + id + "?lang=en&f=json";
+                 "waterlevelforecastdata/items/" + gauge + "?lang=en&f=json";
     WiFiClientSecure client;
     client.setInsecure(); // public data; the device has no certificate store
     HTTPClient http;

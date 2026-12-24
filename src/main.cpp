@@ -23,6 +23,7 @@
 #include "Tides.h"
 #include "Weather.h"
 #include "BoardRtc.h"
+#include "SkBrowser.h"
 #include <esp_sntp.h>
 
 // drawing a page needs far more stack than the 8 kB of the default loop task
@@ -432,6 +433,12 @@ void setup() {
     configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
     // tides: only when the page is in use
     if (!safeMode) {
+        for (const auto &p : cfg.pages) {
+            if (p.type == "SelectValue") {
+                SkBrowser::begin([]() { return signalk.server(); }, cfg.skToken, cfg.setting("useSimuData") == "true");
+                break;
+            }
+        }
         for (const auto &p : cfg.pages) {
             if (p.type == "Tides") {
                 Tides::begin(cfg.setting("tidePlaces"), []() { return signalk.server(); }, cfg.skToken,

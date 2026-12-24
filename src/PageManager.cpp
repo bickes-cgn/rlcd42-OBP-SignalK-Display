@@ -1,6 +1,7 @@
 #include "PageManager.h"
 #include <ArduinoJson.h>
 #include "ValueHistory.h"
+#include "SelectValue.h"
 #include "Anchor.h"
 #include "NoGoZone.h"
 
@@ -37,11 +38,12 @@ extern PageDescription registerPageOneValue, registerPageTwoValues, registerPage
     registerPageBattery2, registerPageRollPitch, registerPageSolar, registerPageGenerator,
     registerPageXTETrack, registerPageFluid, registerPageSkyView, registerPageAutopilot,
     registerPageWeather, registerPagePowerHistory, registerPageLight, registerPageAnchorWatch,
-    registerPageAnchorSignalK, registerPageTides, registerPageForecast, registerPageMap, registerPageAnchorMap, registerPageSystemSK;
+    registerPageAnchorSignalK, registerPageTides, registerPageForecast, registerPageMap, registerPageAnchorMap, registerPageSelectValue,
+    registerPageSystemSK;
 
 static std::vector<PageDescription *> &allPages() {
     static std::vector<PageDescription *> list = {
-        &registerPageOneValue, &registerPageTwoValues, &registerPageThreeValues, &registerPageFourValues,
+        &registerPageOneValue, &registerPageSelectValue, &registerPageTwoValues, &registerPageThreeValues, &registerPageFourValues,
         &registerPageFourValues2, &registerPageSixValues, &registerPageWind, &registerPageWindPlot,
         &registerPageWindRose, &registerPageWindRoseFlex, &registerPageCompass, &registerPageAutopilot,
         &registerPageXTETrack, &registerPageCurrent, &registerPageDST810, &registerPageRudderPosition,
@@ -310,7 +312,7 @@ void PageManager::updateSensors(unsigned long now) {
     // clock: the system clock when it is set (internet time NTP, or the board RTC that keeps the
     // last network time, see BoardRtc), else navigation.datetime from Signal K, running on between
     // its time stamps. The system clock comes first because a server without GPS fix or RTC may
-    // send a wrong date (seen on board: 01.01.2022).
+    // send a wrong date.
     bool ntp = ::time(nullptr) > 1700000000;
     double utc = ntp ? (double)::time(nullptr) : store.utcNow(now);
     if (utc > 0) {
@@ -598,6 +600,13 @@ void PageManager::button(ButtonEvent ev) {
     }
     forceDraw = true;
     keypressed = true;
+    // open menu of the page SelectValue: the buttons move in its list, KEY does not change the page
+    if (SelectValue::menuOpen() && !systemPage && ev != BTN_KEY_LONG) {
+        if (keyBeep) buzzer(ev == BTN_BOOT_LONG ? TONE_PRESS : TONE_KEY, KEY_TONE_MS);
+        menuActive = false;
+        handleKeyCode(ev == BTN_BOOT_SHORT ? SelectValue::KEY_DOWN : ev == BTN_BOOT_LONG ? SelectValue::KEY_OK : SelectValue::KEY_BACK);
+        return;
+    }
     if (keyBeep) {
         if (ev == BTN_BOOT_LONG && !(menuActive && selectable(menuKey)) && !systemPage) {
             buzzer(TONE_ERROR, 90);   // nothing selected to press

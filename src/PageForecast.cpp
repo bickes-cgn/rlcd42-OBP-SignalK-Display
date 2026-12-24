@@ -120,7 +120,7 @@ public:
         getdisplay().setCursor(8, 42);
         getdisplay().print(disp(p.name));
         getdisplay().setFont(&Ubuntu_Bold8pt8b);
-        drawTextRalign(392, 42, "Wind kn, Druck hPa");
+        drawTextRalign(392, 42, "Wind Bft, Druck hPa");
 
         double now = Weather::now();
         float wNow = Weather::at(p, now, &Weather::Hour::wind);
@@ -148,7 +148,10 @@ public:
                 pHi = fmaxf(pHi, h.pressure);
             }
         }
-        wMax = ceilf(wMax / 5.0f) * 5.0f;
+        // the scale ends at the limit of a wind force, 4 Bft (11 kn) at least
+        int bTop = 4;
+        while (bTop < 12 && Weather::beaufortLimit(bTop) < wMax) bTop++;
+        wMax = fmaxf(ceilf(wMax), Weather::beaufortLimit(bTop));
         if (pLo <= pHi) {
             float mid = (pLo + pHi) / 2, half = fmaxf(5.0f, (pHi - pLo) / 2 + 1);
             pLo = mid - half;
@@ -160,10 +163,18 @@ public:
 
         getdisplay().drawFastHLine(gx0, gy1, gx1 - gx0, fg);
         getdisplay().drawFastVLine(gx0, gy0, gy1 - gy0, fg);
-        getdisplay().setCursor(2, wTop + 6);
-        getdisplay().print(kn(wMax));
-        getdisplay().setCursor(2, gy1);
-        getdisplay().print("0");
+        // wind axis in Beaufort: the curve stays linear in knots, so the marks (lower limit of each
+        // wind force) are not evenly spaced. All limits get a tick, numbers and a dotted line where
+        // there is room, from the top down.
+        int16_t lastLabel = -100;
+        for (int b = bTop; b >= 1; b--) {
+            int16_t y = YW(Weather::beaufortLimit(b));
+            getdisplay().drawFastHLine(gx0 - 4, y, 4, fg);
+            if (y - lastLabel < 14) continue;
+            lastLabel = y;
+            drawTextRalign(gx0 - 7, y + 5, String(b));
+            for (int16_t x = gx0 + 5; x < gx1; x += 5) getdisplay().drawPixel(x, y, fg);
+        }
 
         // rain: bars from the bottom, 1 mm/h = 6 pixels
         double step = (double)(gx1 - gx0) / hours;

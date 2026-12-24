@@ -133,10 +133,23 @@ public:
 
         getdisplay().drawFastHLine(gx0, gy1, gx1 - gx0, fg);
         getdisplay().drawFastVLine(gx0, gy0, gy1 - gy0, fg);
-        getdisplay().setCursor(2, gy0 + 10);
-        getdisplay().print(String(hi - pad, 1));
-        getdisplay().setCursor(2, gy1);
-        getdisplay().print(String(lo + pad, 1));
+        // height axis in metres: round steps, marks at least 18 pixels apart, dotted lines
+        static const float steps[] = {0.1f, 0.2f, 0.5f, 1, 2, 5};
+        float step = steps[5];
+        for (float s : steps) {
+            if (s / (hi - lo) * (gy1 - gy0) >= 18) {
+                step = s;
+                break;
+            }
+        }
+        for (int i = (int)ceilf(lo / step); i * step <= hi; i++) { // i * step: no "-0.0"
+            int16_t y = Y(i * step);
+            getdisplay().drawFastHLine(gx0 - 4, y, 4, fg);
+            drawTextRalign(gx0 - 6, y + 5, String(i * step, step < 1 ? 1 : 0));
+            for (int16_t x = gx0 + 5; x < gx1; x += 5) getdisplay().drawPixel(x, y, fg);
+        }
+        getdisplay().setCursor(4, gy1 + 14);
+        getdisplay().print("m");
         // hour marks every 3 hours of local time
         double firstTick = ceil((t0 + tz()) / 10800.0) * 10800.0 - tz();
         for (double t = firstTick; t <= t1; t += 10800.0) {

@@ -44,7 +44,7 @@ Kommunikation mit dem Nutzer auf Deutsch.
 | Taste KEY / BOOT | 18 / 0 (aktiv low; BOOT beim Einschalten = Download-Modus) |
 | I²C (SHTC3 0x70, RTC PCF85063) | SDA 13 / SCL 14 |
 | Akkuspannung (Teiler 1:3) | 4 |
-| Displaylicht (PWM 20 kHz, nur über MOSFET) | 17 |
+| Displaylicht (PWM 1 kHz, nur über MOSFET IRF3708), P1 Pin 13 | 17 |
 | Frei auf der Buchsenleiste 2 × 8 | 43 (U0TXD), 44 (U0RXD) |
 | Audio: ES8311 (I²C 0x18), I²S MCLK/BCLK/WS/DOUT | 16 / 9 / 45 / 8; Verstärker ein: 46 |
 | Taste PWR | keine GPIO, nur Stromversorgung |
@@ -65,7 +65,11 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
   Weboberfläche: /api/anchor (cmd=drop|raise|ack, radius, step; src=sk = an das Plugin).
   Befehle an das Plugin per HTTP POST über `SkClient::post()` (Task, Bearer-Token aus der Konfiguration).
   Quittieren: stumm, bis der Alarm vorbei ist
-- `src/Light.*` + `src/PageLight.cpp` – Displaylicht an GPIO17: an/aus, 10 Stufen mit Gamma 2.2, Zustand im
+- `src/SkBrowser.*` + `src/PageSelectValue.cpp` – Seite „SelectValue“: Einzelwert, am Display aus allen
+  Werten des Servers gewählt. Eigene Task, REST (`/signalk/v1/api/vessels/self`, Wert jede Sekunde), nicht
+  über das Abo in SkClient; höchstens 600 Werte im PSRAM. Auswahl in Preferences „selval“, Schlüssel
+  p<Seitennummer>. Offenes Menü: `SelectValue::menuOpen()` lenkt die Tasten in `PageManager::button()` um
+- `src/Light.*` + `src/PageLight.cpp` – Displaylicht an GPIO17 (Schaltung: `docs/displaylicht.md`): an/aus, 10 Stufen mit Gamma 2.2, Zustand im
   FRAM-Ersatz (0x10/0x11); Seite „Light“ (Menütasten ON/OFF, -, +), Weboberfläche: /api/light
 - `src/Audio.*` – Töne über ES8311 (Registerfolge nach esp_codec_dev), `buzzer()` der Seiten
   läuft über `buzzerHook`
@@ -91,7 +95,7 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
   Menütasten ORT und 24/48/72 H, FRAM-Ersatz 0x13/0x14
 - `src/BoardRtc.*` – Echtzeituhr PCF85063 (I²C 0x51, UTC): stellt beim Start die Systemuhr; bekommt die
   NTP-Zeit bzw. ohne Internet die Signal-K-Zeit (ab 2025); STOP-Bit wird beim Start gelöscht.
-  Kopfzeile: Systemuhr vor navigation.datetime (Server ohne GPS-Fix sendete 01.01.2022)
+  Kopfzeile: Systemuhr vor navigation.datetime (01.01.2022 am Display war die Demo-Zeit des OBP60-Formatierers)
 - Offline: Gezeiten `/tides.json`, Wetter `/weather.json`, Karte `/map/z<zoom>.bin` (je Zoomstufe das
   letzte Bild) bleiben gespeichert, bis neue Daten kommen
 - `src/MapView.*` + `src/PageMap.cpp` – Seite „Map“: Bild 480 × 340 (1 Bit) vom Maps Converter
@@ -141,7 +145,7 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
    OTA-Update und Signal-K-Verbindung (Systemseite: KEY lang) auf dem Board prüfen.
 4. Seite PowerHistory: Darstellung mit Demowerten auf dem Board geprüft (2026-12-17);
    mit echten Signal-K-Werten noch prüfen.
-5. Displaylicht: Software fertig und auf dem Board geprüft (2026-12-17), LED-Leiste mit MOSFET
+5. Displaylicht: Software fertig und auf dem Board geprüft, LED-Filament mit IRF3708 (`docs/displaylicht.md`)
    noch nicht angeschlossen. Geplant: externe Taster auf GPIO44/43 für das
    wasserdichte Gehäuse.
 6. Ankerwache: ein gesetzter Anker bleibt über einen Neustart erhalten (in 0.12.0 kurz geändert, in

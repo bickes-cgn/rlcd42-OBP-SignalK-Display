@@ -5,6 +5,19 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.15.0 – 2026-12-24
+
+- Neue Seite **SelectValue**: ein großer Einzelwert, direkt am Display ausgewählt. Menütaste WERT öffnet
+  die Liste aller Werte des Signal-K-Servers als Baum mit aktuellem Wert; Links = weiter, Links lang =
+  wählen, Rechts = zurück. Zahlen, Texte und Schalter, Einheiten nach den Einstellungen; meldet, wenn vom
+  Server kein neuer Wert mehr kommt. Auswahl bleibt über Neustart erhalten, je Seite ein eigener Wert
+- Forecast: Windachse mit Beaufort-Skala (Linien an den Bft-Grenzen, Kurve weiter linear in Knoten)
+- Tides: Höhenachse mit Meterskala (runde Schritte, gepunktete Linien) statt nur Höchst- und Tiefstwert
+- Tides: Helgoland hatte eine falsche BSH-Kennung („unknown gauge“, Daten veralteten); richtig ist
+  `helgoland_binnenhafen`, die alte Kennung in gespeicherten Konfigurationen wird mit umgesetzt
+- Displaylicht: Ausgang für MOSFET IRF3708 ausgelegt (PWM 1 kHz / 14 Bit statt 20 kHz / 11 Bit),
+  Schaltplan und Prüfschritte in `docs/displaylicht.md`
+
 ## 0.14.0 – 2026-12-20
 
 - Offline: Daten aus dem Netz bleiben gespeichert, bis neue kommen
@@ -16,8 +29,8 @@ Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
   - Gezeiten und Wetter waren schon gespeichert (`/tides.json`, `/weather.json`)
 - Kopfzeile: Datum und Uhrzeit immer aktuell (aus 0.13.2, nicht einzeln veröffentlicht): Systemuhr
   (NTP oder Echtzeituhr) vor navigation.datetime von Signal K; die feste Demo-Zeit „12:00 01.01.2024“
-  entfällt, auch mit Demodaten (Kopfzeile in `lib/obp60/OBP60Extensions.cpp`). Ein Server ohne GPS-Fix
-  kann ein falsches Datum senden (an Bord gesehen: 01.01.2022)
+  entfällt, auch mit Demodaten (Kopfzeile in `lib/obp60/OBP60Extensions.cpp`). (Korrektur
+  2026-12-24: Das am Display gesehene Datum 01.01.2022 war die Demo-Zeit des OBP60-Codes, nicht der Server)
 - `/api/state` zeigt unter `sys` die Uhren (`clock`, `rtc`, `skTime`)
 
 ## 0.13.1 – 2026-12-19
