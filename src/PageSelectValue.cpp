@@ -254,9 +254,23 @@ class PageSelectValue : public Page {
     }
 
     void keys() {
-        const char *menu[] = {"OK", "AB", "AUF", "<", "ENDE", ""};
-        for (int i = 0; i < 6; i++) commonData->keydata[i].label = open_ ? menu[i] : "";
+        // open menu: no soft keys, the buttons act on the list directly (see drawButtons)
+        for (int i = 0; i < 6; i++) commonData->keydata[i].label = "";
         if (!open_) commonData->keydata[0].label = "WERT";
+    }
+
+    // what the two buttons do in the menu, in place of the soft keys of the footer
+    void drawButtons() {
+        uint16_t fg = commonData->fgcolor;
+        getdisplay().fillRect(0, 279, 400, 21, commonData->bgcolor);
+        getdisplay().drawFastHLine(0, 280, 400, fg);
+        getdisplay().drawFastVLine(116, 280, 20, fg);
+        getdisplay().drawFastVLine(270, 280, 20, fg);
+        getdisplay().setFont(&Ubuntu_Bold8pt8b);
+        getdisplay().setTextColor(fg);
+        drawTextCenter(58, 290, "Links: weiter");
+        drawTextCenter(193, 290, "Links lang: w\xC4hlen");
+        drawTextCenter(335, 290, levels.empty() ? "Rechts: Ende" : "Rechts: zur\xDC" "ck");
     }
 
     void drawMenu() {
@@ -306,7 +320,8 @@ class PageSelectValue : public Page {
             getdisplay().drawRect(392, 48, 6, h, fg);
             getdisplay().fillRect(392, 48 + h * top / n, 6, max(6, h * ROWS / n), fg);
         }
-        drawTextCenter(200, 273, st.length() && !items.empty() ? st : String("Links: weiter, lang: w\xC4hlen   Rechts: zur\xDC" "ck"));
+        if (st.length() && !items.empty()) drawTextCenter(200, 268, st);
+        drawButtons();
     }
 
     void drawValue() {

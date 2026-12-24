@@ -5,6 +5,11 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.15.1 – 2026-12-24
+
+- SelectValue: In der Werteliste zeigt die Fußleiste jetzt, was die beiden Tasten tun, statt der Punkte
+  OK/AB/AUF/</ENDE, die sich mit den Tasten nicht ansteuern ließen
+
 ## 0.15.0 – 2026-12-24
 
 - Neue Seite **SelectValue**: ein großer Einzelwert, direkt am Display ausgewählt. Menütaste WERT öffnet
