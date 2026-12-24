@@ -5,6 +5,12 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.16.0 – 2026-12-24
+
+- Forecast: Zeile mit Sonnenaufgang (SA), Sonnenuntergang (SU), Mondaufgang (MA) und Monduntergang (MU)
+  für den gewählten Ort, jeweils das nächste Ereignis ab jetzt. Auf dem Gerät berechnet
+  (`src/RiseSet.*`), geht auch ohne Internet; Abweichung zum US Naval Observatory unter 1 Minute
+
 ## 0.15.1 – 2026-12-24
 
 - SelectValue: In der Werteliste zeigt die Fußleiste jetzt, was die beiden Tasten tun, statt der Punkte

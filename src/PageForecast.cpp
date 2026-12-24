@@ -7,6 +7,7 @@
 #include "Pagedata.h"
 #include "OBP60Extensions.h"
 #include "Weather.h"
+#include "RiseSet.h"
 
 #define FRAM_WEATHER_PLACE 0x0013
 #define FRAM_WEATHER_SPAN 0x0014
@@ -14,6 +15,21 @@
 class PageForecast : public Page {
     int place = 0;
     int span = 1; // 0 = 24 h, 1 = 48 h, 2 = 72 h
+    // next sunrise, sunset, moonrise, moonset; kept, because the search takes a while
+    double event[4] = {0, 0, 0, 0};
+    double evAt = 0, evLat = 0, evLon = 0;
+
+    void updateEvents(double now, double lat, double lon) {
+        bool old = now < evAt || now - evAt > 3600 || fabs(lat - evLat) > 0.02 || fabs(lon - evLon) > 0.02;
+        for (double e : event) {
+            if (e > 0 && e <= now) old = true; // this one is over: the next one
+        }
+        if (!old) return;
+        for (int i = 0; i < 4; i++) event[i] = RiseSet::next(now, lat, lon, i >= 2, i % 2 == 0);
+        evAt = now;
+        evLat = lat;
+        evLon = lon;
+    }
 
     static String two(int v) { return v < 10 ? "0" + String(v) : String(v); }
     double tz() const { return commonData->config->getString(commonData->config->timeZone).toFloat() * 3600.0; }
@@ -258,7 +274,7 @@ public:
         // ---- now
         float dNow = Weather::at(p, now, &Weather::Hour::dir), gNow = Weather::at(p, now, &Weather::Hour::gust);
         getdisplay().setFont(&Ubuntu_Bold10pt8b);
-        getdisplay().setCursor(8, 188);
+        getdisplay().setCursor(8, 187);
         getdisplay().print("Jetzt " + Weather::compass(dNow) + " " + kn(wNow) + " kn (" + String(Weather::beaufort(wNow)) +
                            " Bft), B\xD6" "en " + kn(gNow));
         getdisplay().setFont(&Ubuntu_Bold8pt8b);
@@ -274,14 +290,14 @@ public:
                 line += String(d >= 0 ? " +" : " ") + String(d, 1) + " in 3 h";
             }
         }
-        getdisplay().setCursor(8, 208);
+        getdisplay().setCursor(8, 205);
         getdisplay().print(line);
 
         // ---- four later times
         for (int i = 0; i < 4; i++) {
             double t = now + (i + 1) * hours / 4.0 * 3600.0;
             t = floor((t + tz()) / 3600.0) * 3600.0 - tz(); // full hour
-            int16_t x = (i % 2) ? 204 : 8, y = 230 + (i / 2) * 20;
+            int16_t x = (i % 2) ? 204 : 8, y = 222 + (i / 2) * 17;
             float w = Weather::at(p, t, &Weather::Hour::wind), g = Weather::at(p, t, &Weather::Hour::gust);
             if (isnan(w)) continue;
             getdisplay().setCursor(x, y);
@@ -290,11 +306,19 @@ public:
             drawTextRalign(x + 184, y, deg(Weather::at(p, t, &Weather::Hour::temp)));
         }
 
+        // sun and moon at the place: the next rise and set of each
+        updateEvents(now, p.lat, p.lon);
+        static const char *evNames[] = {"SA ", "SU ", "MA ", "MU "};
+        for (int i = 0; i < 4; i++) {
+            getdisplay().setCursor(8 + i * 98, 256);
+            getdisplay().print(evNames[i] + (event[i] > 0 ? hhmm(floor(event[i] / 60 + 0.5) * 60) : String("--:--")));
+        }
+
         String info;
         if (p.loaded > 0) info = "Stand " + day(p.loaded) + " " + hhmm(p.loaded);
         if (p.status.length()) info += (info.length() ? ", " : "") + p.status;
         info += (info.length() ? ", " : "") + String("Open-Meteo");
-        getdisplay().setCursor(8, 272);
+        getdisplay().setCursor(8, 273);
         getdisplay().print(info);
         return PAGE_UPDATE;
     }

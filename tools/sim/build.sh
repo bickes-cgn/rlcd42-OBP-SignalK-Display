@@ -14,7 +14,7 @@ SRCS="$(ls ../../lib/obp60/*.cpp) $EXT/gfx/Adafruit_GFX.cpp $EXT/SunRise/SunRise
  $EXT/EpoxyDuino/cores/epoxy/Print.cpp $EXT/EpoxyDuino/cores/epoxy/WString.cpp \
  $EXT/EpoxyDuino/cores/epoxy/Stream.cpp $EXT/EpoxyDuino/cores/epoxy/StdioSerial.cpp $EXT/EpoxyDuino/cores/epoxy/WMath.cpp \
  $EXT/EpoxyDuino/cores/epoxy/avr_stdlib.cpp $EXT/EpoxyDuino/cores/epoxy/IPAddress.cpp \
- ../../src/AppConfig.cpp ../../src/SkValues.cpp ../../src/PageManager.cpp ../../src/PageSystemSK.cpp ../../src/ValueHistory.cpp ../../src/PagePowerHistory.cpp ../../src/Light.cpp ../../src/PageLight.cpp ../../src/Anchor.cpp ../../src/AnchorDraw.cpp ../../src/PageAnchorWatch.cpp ../../src/PageAnchorSignalK.cpp ../../src/Tides.cpp ../../src/PageTides.cpp ../../src/Weather.cpp ../../src/PageForecast.cpp ../../src/MapView.cpp ../../src/PageMap.cpp ../../src/PageAnchorMap.cpp ../../src/NoGoZone.cpp ../../src/SkBrowser.cpp ../../src/PageSelectValue.cpp sim_main.cpp"
+ ../../src/AppConfig.cpp ../../src/SkValues.cpp ../../src/PageManager.cpp ../../src/PageSystemSK.cpp ../../src/ValueHistory.cpp ../../src/PagePowerHistory.cpp ../../src/Light.cpp ../../src/PageLight.cpp ../../src/Anchor.cpp ../../src/AnchorDraw.cpp ../../src/PageAnchorWatch.cpp ../../src/PageAnchorSignalK.cpp ../../src/Tides.cpp ../../src/PageTides.cpp ../../src/Weather.cpp ../../src/PageForecast.cpp ../../src/MapView.cpp ../../src/PageMap.cpp ../../src/PageAnchorMap.cpp ../../src/NoGoZone.cpp ../../src/SkBrowser.cpp ../../src/RiseSet.cpp ../../src/PageSelectValue.cpp sim_main.cpp"
 OBJS=""
 # newest header: a changed header rebuilds everything
 HDR=$(ls -t ../../lib/obp60/*.h ../../lib/obp60/*.tpp ../../src/*.h | head -1)
