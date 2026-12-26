@@ -1,7 +1,7 @@
 // Weather forecast page in the style of the tides page: wind, gusts, direction, pressure and
-// rain as a curve over 24/48/72 hours, below the values now and four later times.
+// rain as a curve over 12/24/48/72 hours, below the values now, in the middle and at the end of it.
 // Places: setting "weatherPlaces" and the boat position (see Weather.h).
-// Soft keys: 1 ORT = next place, 2 ZEIT = 24/48/72 hours.
+// Soft keys: 1 ORT = next place, 2 = 12/24/48/72 hours.
 #include <math.h>
 #include <time.h>
 #include "Pagedata.h"
@@ -14,7 +14,7 @@
 
 class PageForecast : public Page {
     int place = 0;
-    int span = 1; // 0 = 24 h, 1 = 48 h, 2 = 72 h
+    int span = 1; // 0 = 24 h, 1 = 48 h, 2 = 72 h, 3 = 12 h (added later, keeps the stored values)
     // next sunrise, sunset, moonrise, moonset; kept, because the search takes a while
     double event[4] = {0, 0, 0, 0};
     double evAt = 0, evLat = 0, evLon = 0;
@@ -65,7 +65,7 @@ class PageForecast : public Page {
 
     void keys() {
         commonData->keydata[0].label = Weather::count() > 1 ? "ORT" : "";
-        static const char *spans[] = {"24 H", "48 H", "72 H"};
+        static const char *spans[] = {"24 H", "48 H", "72 H", "12 H"};
         commonData->keydata[1].label = spans[span];
     }
 
@@ -87,7 +87,7 @@ public:
         commonData = &common;
         place = fram.read(FRAM_WEATHER_PLACE);
         span = fram.read(FRAM_WEATHER_SPAN);
-        if (span > 2) span = 1;
+        if (span > 3) span = 1;
     }
 
     void setupKeys() override {
@@ -102,7 +102,7 @@ public:
             return 0;
         }
         if (key == 2) {
-            span = (span + 1) % 3;
+            span = (span + 1) % 4;
             fram.write(FRAM_WEATHER_SPAN, span);
             keys();
             return 0;
@@ -150,7 +150,7 @@ public:
         }
 
         // ---- curve
-        const double hours = 24.0 * (span + 1);
+        const double hours = span == 3 ? 12.0 : 24.0 * (span + 1);
         const int16_t gx0 = 36, gx1 = 392, gy0 = 54, gy1 = 150;
         const double t0 = now - hours / 12.0 * 3600.0, t1 = t0 + hours * 3600.0;
         auto X = [&](double t) -> int16_t { return gx0 + (int16_t)lround((t - t0) / (t1 - t0) * (gx1 - gx0)); };
@@ -206,8 +206,8 @@ public:
             getdisplay().drawRect(x, gy1 - hgt, w, hgt, fg);
         }
 
-        // ticks: 3, 6 or 12 hours of local time; at midnight the day name
-        double tick = 3600.0 * (span == 0 ? 3 : span == 1 ? 6 : 12);
+        // ticks: 2, 3, 6 or 12 hours of local time; at midnight the day name
+        double tick = 3600.0 * (span == 3 ? 2 : span == 0 ? 3 : span == 1 ? 6 : 12);
         double firstTick = ceil((t0 + tz()) / tick) * tick - tz();
         for (double t = firstTick; t <= t1; t += tick) {
             int16_t x = X(t);
@@ -293,17 +293,28 @@ public:
         getdisplay().setCursor(8, 205);
         getdisplay().print(line);
 
-        // ---- four later times
-        for (int i = 0; i < 4; i++) {
-            double t = now + (i + 1) * hours / 4.0 * 3600.0;
+        // ---- forecast for the middle and the end of the period, one line each
+        for (int i = 1; i <= 2; i++) {
+            double t = now + i * hours / 2.0 * 3600.0;
             t = floor((t + tz()) / 3600.0) * 3600.0 - tz(); // full hour
-            int16_t x = (i % 2) ? 204 : 8, y = 222 + (i / 2) * 17;
             float w = Weather::at(p, t, &Weather::Hour::wind), g = Weather::at(p, t, &Weather::Hour::gust);
             if (isnan(w)) continue;
-            getdisplay().setCursor(x, y);
-            getdisplay().print(day(t) + " " + hhmm(t).substring(0, 2) + " " + Weather::compass(Weather::at(p, t, &Weather::Hour::dir)) +
-                               " " + kn(w) + "-" + kn(g) + " kn");
-            drawTextRalign(x + 184, y, deg(Weather::at(p, t, &Weather::Hour::temp)));
+            String s = day(t) + " " + hhmm(t).substring(0, 2) + ": " + Weather::compass(Weather::at(p, t, &Weather::Hour::dir)) +
+                       ", " + kn(w) + "-" + kn(g) + " kn, " + String(Weather::beaufort(w)) + " Bft, " +
+                       deg(Weather::at(p, t, &Weather::Hour::temp));
+            const Weather::Hour *ht = Weather::hourAt(p, t);
+            String text = ht ? Weather::weatherText(ht->code) : String();
+            if (text.length()) s += ", " + text;
+            float hpa = Weather::at(p, t, &Weather::Hour::pressure);
+            if (!isnan(hpa)) { // left out when a long weather text needs the room
+                String all = s + ", " + String((int)lroundf(hpa)) + " hPa";
+                int16_t bx, by;
+                uint16_t bw, bh;
+                getdisplay().getTextBounds(all, 8, 200, &bx, &by, &bw, &bh);
+                if (bx + bw <= 396) s = all;
+            }
+            getdisplay().setCursor(8, 222 + (i - 1) * 17);
+            getdisplay().print(s);
         }
 
         // sun and moon at the place: the next rise and set of each

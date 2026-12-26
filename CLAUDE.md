@@ -93,7 +93,7 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
   Open-Meteo-Vorhersage (HTTP) für die Orte der Einstellung „weatherPlaces“ und „Boot (GPS)“
   (Position aus `PageManager::position()`, neu laden ab 5 km), stündlich, Speicher `/weather.json`;
   Zeile SA/SU/MA/MU = nächster Auf-/Untergang von Sonne und Mond, berechnet in `src/RiseSet.*`;
-  Menütasten ORT und 24/48/72 H, FRAM-Ersatz 0x13/0x14
+  Menütasten ORT und 12/24/48/72 H, FRAM-Ersatz 0x13/0x14
 - `src/BoardRtc.*` – Echtzeituhr PCF85063 (I²C 0x51, UTC): stellt beim Start die Systemuhr; bekommt die
   NTP-Zeit bzw. ohne Internet die Signal-K-Zeit (ab 2025); STOP-Bit wird beim Start gelöscht.
   Kopfzeile: Systemuhr vor navigation.datetime (01.01.2022 am Display war die Demo-Zeit des OBP60-Formatierers)
@@ -163,3 +163,5 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
    Map und toter Bereich auf dem Board geprüft. Bei Änderungen an der Seitenliste darauf achten.
 8. Wetterseite Forecast mit Open-Meteo auf dem Board geprüft (2026-12-17); „Boot (GPS)“ mit echter
    Position noch prüfen.
+10. 2026-12-26: Direkt nach dem OTA-Update auf 0.17.0 war das Gerät rund 2 Minuten nicht im WLAN, danach wieder da,
+    ohne Absturz (Laufzeit zählte durch), Konfiguration unverändert. Ursache ungeklärt, beobachten.

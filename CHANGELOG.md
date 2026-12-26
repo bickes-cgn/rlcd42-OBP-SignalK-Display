@@ -5,6 +5,13 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.17.0 – 2026-12-26
+
+- Forecast: Zeitraum auch 12 Stunden (Menütaste 12/24/48/72 H, Zeitmarken alle 2 Stunden)
+- Forecast: zwei statt vier Vorhersagen als Text, für die Hälfte und das Ende des Zeitraums, je eine Zeile
+  mit Komma getrennt: Richtung, Wind-Böen, Bft, Temperatur, Wetter, Luftdruck (entfällt, wenn der Platz fehlt)
+- README auf den aktuellen Stand gebracht, Bild der eigenen Seiten (`docs/eigene-seiten.png`)
+
 ## 0.16.0 – 2026-12-24
 
 - Forecast: Zeile mit Sonnenaufgang (SA), Sonnenuntergang (SU), Mondaufgang (MA) und Monduntergang (MU)
