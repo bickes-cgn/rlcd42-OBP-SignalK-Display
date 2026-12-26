@@ -22,7 +22,7 @@ Kommunikation mit dem Nutzer auf Deutsch.
 
 - Shell: PowerShell. `&&` nicht verwenden, Befehle einzeln ausführen.
 - PlatformIO ist über die VS-Code-Erweiterung installiert und **nicht** im PATH:
-  `C:\Users\bicks\.platformio\penv\Scripts\pio.exe`
+  `$env:USERPROFILE\.platformio\penv\Scripts\pio.exe`
   - Bauen: `& "$env:USERPROFILE\.platformio\penv\Scripts\pio.exe" run`
   - Flashen: `... pio.exe run -t upload` (Board per USB-C; COM-Port wird automatisch gefunden)
   - Log: `... pio.exe device monitor` (blockiert; vor einem Upload beenden)
@@ -129,7 +129,7 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 - Nach Änderungen an `web/index.html`: `python tools/embed_html.py` ausführen
   (erzeugt `src/web_index.h`). Python: `$env:USERPROFILE\.platformio\penv\Scripts\python.exe`
 - Nach jedem erfolgreichen Schritt mit aussagekräftiger Nachricht committen und gleich nach GitHub
-  pushen (`git push`; Remote `origin` = privates Repo bickes-cgn/rlcd42-OBP-SignalK-Display, Zweig master).
+  pushen (`git push`; Remote `origin` = öffentliches Repo bickes-cgn/rlcd42-OBP-SignalK-Display, Zweig master).
 - Dateien, die an den Nutzer gehen (Zip usw.), mit Datum/Uhrzeit im Namen:
   `name-YYYY-MM-DD-HHMM.ext`.
 - Das Boot hat einen Aluminiumrumpf: keine Vorschläge, die eine leitende Verbindung zwischen
