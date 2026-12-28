@@ -15,6 +15,7 @@
 #include "RlcdPanel.h"
 #include "Buttons.h"
 #include "SkClient.h"
+#include "SkAuth.h"
 #include "WebUI.h"
 #include "Audio.h"
 #include "Light.h"
@@ -423,6 +424,7 @@ void setup() {
     pm = new PageManager(cfg);
     startWifi();
     pm->begin();
+    SkAuth::begin(cfg.hostname, cfg.skToken);
     signalk.begin(cfg, pm->store);
     // commands of the anchor page to the Signal K plugin go through the Signal K task
     Anchor::setSkSender([](const String &path, const String &body) { return signalk.post(path, body); },
@@ -435,13 +437,13 @@ void setup() {
     if (!safeMode) {
         for (const auto &p : cfg.pages) {
             if (p.type == "SelectValue") {
-                SkBrowser::begin([]() { return signalk.server(); }, cfg.skToken, cfg.setting("useSimuData") == "true");
+                SkBrowser::begin([]() { return signalk.server(); }, SkAuth::token, cfg.setting("useSimuData") == "true");
                 break;
             }
         }
         for (const auto &p : cfg.pages) {
             if (p.type == "Tides") {
-                Tides::begin(cfg.setting("tidePlaces"), []() { return signalk.server(); }, cfg.skToken,
+                Tides::begin(cfg.setting("tidePlaces"), []() { return signalk.server(); }, SkAuth::token,
                              []() { return pm->store.utcNow(millis()); });
                 break;
             }
@@ -522,6 +524,13 @@ void loop() {
     if (now - lastPersist >= 5000) {
         lastPersist = now;
         saveFram();
+    }
+    // token from an approved access request; not over a configuration that was just stored
+    String newToken;
+    if (!WebUI::restartPending() && SkAuth::unsavedToken(newToken)) {
+        cfg.skToken = newToken;
+        if (saveConfig(cfg.toJson())) SkAuth::tokenSaved();
+        else SkAuth::saveFailed();
     }
     if (WebUI::restartDue()) {
         saveFram(); // zoom, places, last page: not lost by a restart within 5 s

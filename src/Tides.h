@@ -43,7 +43,7 @@ struct Place {
 };
 
 // places: content of the setting "tidePlaces"; server/token: Signal K server for the plugin
-void begin(const String &places, String (*server)(), const String &token, double (*utcNow)());
+void begin(const String &places, String (*server)(), String (*token)(), double (*utcNow)());
 bool running();
 
 int count();                      // places with a name (own places, then the vessel if present)

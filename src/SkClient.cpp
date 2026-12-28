@@ -1,4 +1,5 @@
 #include "SkClient.h"
+#include "SkAuth.h"
 #include <WiFi.h>
 #include <ESPmDNS.h>
 #include <WebSocketsClient.h>
@@ -30,6 +31,11 @@ void SkClient::taskFunction(void *param) {
     while (true) {
         self->loop();
         self->sendPending();
+        if (self->hostKnown && WiFi.status() == WL_CONNECTED && SkAuth::loop(self->server(), self->isConnected)) {
+            ws.disconnect(); // new token: connect again with it
+            self->started = false;
+            self->lastDiscovery = 0;
+        }
         vTaskDelay(pdMS_TO_TICKS(5));
     }
 }
@@ -40,6 +46,8 @@ String SkClient::server() const {
 }
 
 const char *SkClient::stateText() const {
+    const char *access = SkAuth::stateText();
+    if ((state == CONNECTING || state == RETRYING) && access[0]) return access;
     switch (state) {
     case NO_WIFI: return "waiting for WiFi";
     case SEARCHING: return "searching server (mDNS)";
@@ -81,7 +89,8 @@ void SkClient::sendPending() {
     http.setTimeout(5000);
     http.begin(String("http://") + host + ":" + String((int)port) + path);
     http.addHeader("Content-Type", "application/json");
-    if (cfg->skToken.length() > 0) http.addHeader("Authorization", "Bearer " + cfg->skToken);
+    String token = SkAuth::token();
+    if (token.length() > 0) http.addHeader("Authorization", "Bearer " + token);
     int code = http.POST((uint8_t *)body, strlen(body));
     if (code == 200 || code == 202) strcpy(cmdStatus, "ok");
     else if (code == 401) strcpy(cmdStatus, "no permission");
@@ -135,7 +144,8 @@ bool SkClient::resolveServer() {
 
 void SkClient::start() {
     String url = "/signalk/v1/stream?subscribe=none";
-    if (cfg->skToken.length() > 0) url += "&token=" + cfg->skToken;
+    String token = SkAuth::token();
+    if (token.length() > 0) url += "&token=" + token;
     ws.onEvent([this](WStype_t type, uint8_t *payload, size_t length) {
         switch (type) {
         case WStype_CONNECTED: {

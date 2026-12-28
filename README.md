@@ -96,8 +96,11 @@ Wurde der Gerätename geändert, `rlcd42.local` anpassen oder die IP-Adresse von
    zuverlässiger ist die feste IP, z. B. `10.10.10.1`, Port `3000`.
 4. **Speichern & Neustart**. Danach ist das Gerät im Bordnetz unter `http://rlcd42.local` erreichbar.
 
-Der Signal-K-Server muss lesenden Zugriff ohne Anmeldung erlauben, sonst unter Netzwerk ein Token eintragen.
-Für Befehle an das Plugin „Anchor Alarm“ braucht das Token bei Zugriffsschutz auch Schreibrecht.
+Verlangt der Signal-K-Server eine Anmeldung, fragt das Display von selbst um Zugriff an. In der Verwaltung des
+Servers unter **Security → Access Requests** die Anfrage „RLCD42 Display“ genehmigen (Ablauf `NEVER`); das Token
+holt und speichert das Display dann allein. Zum Anzeigen reicht *Read*, für Befehle an das Plugin „Anchor Alarm“
+ist bei Zugriffsschutz *Read/Write* nötig. Erlaubt der Server das Lesen ohne Anmeldung, kommt keine Anfrage von
+selbst: dann unter **Netzwerk** auf **Zugriff anfordern** drücken.
 
 Steht das Bild auf dem Kopf: Einstellungen → „Display um 180° drehen“.
 
@@ -216,6 +219,7 @@ src/Buttons.h           Tastenabfrage (kurz/lang)
 src/BoardRtc.*          Echtzeituhr des Boards
 src/Audio.*, Light.*    Ton und Displaylicht
 src/SkClient.*          WebSocket zum Signal-K-Server (eigene Task)
+src/SkAuth.*            Zugriffsanfrage und Token für den Signal-K-Server
 src/SkValues.*          Pfadzuordnung, Delta-Auswertung, Abo-Nachricht
 src/SkBrowser.*         Liste aller Server-Werte für SelectValue
 src/PageManager.*       Seiten aufbauen, zeichnen, Navigation

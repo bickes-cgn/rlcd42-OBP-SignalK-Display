@@ -5,6 +5,7 @@
 #include <ArduinoJson.h>
 #include "OBP60Extensions.h"
 #include "Light.h"
+#include "SkAuth.h"
 #include "Anchor.h"
 #include "BoardRtc.h"
 #include <time.h>
@@ -24,6 +25,8 @@ static void scheduleRestart() {
     restartAt = millis() + 1000;
     if (restartAt == 0) restartAt = 1;
 }
+
+bool restartPending() { return restartAt != 0; }
 
 bool restartDue() {
     return restartAt != 0 && (long)(millis() - restartAt) >= 0;
@@ -77,6 +80,8 @@ static void handleState() {
     jsk["connected"] = sk->connected();
     jsk["server"] = sk->server();
     jsk["state"] = sk->stateText();
+    jsk["access"] = SkAuth::stateKey();
+    jsk["token"] = SkAuth::token().length() > 0;
     jsk["rx"] = pm->store.rxMessages;
     JsonObject sys = doc["sys"].to<JsonObject>();
     sys["version"] = FW_VERSION;
@@ -247,6 +252,10 @@ void begin(AppConfig &c, PageManager &p, SkClient &s, SaveFunction save) {
     server.on("/api/button", HTTP_POST, handleButton);
     server.on("/api/light", HTTP_POST, handleLight);
     server.on("/api/anchor", HTTP_POST, handleAnchor);
+    server.on("/api/skaccess", HTTP_POST, []() { // ask the Signal K server for a token
+        SkAuth::request();
+        server.send(200, "text/plain", "ok");
+    });
     server.on("/api/page", HTTP_POST, []() {
         pm->gotoPage(server.arg("n").toInt());
         server.send(200, "text/plain", "ok");

@@ -22,7 +22,7 @@ static const size_t MAX_PLACES = 8;
 static std::vector<Place> places; // own places, then the vessel (if the plugin answered)
 static size_t ownCount = 0;
 static String (*skServer)() = nullptr;
-static String skToken;
+static String (*skToken)() = nullptr;
 static double (*clockFn)() = nullptr;
 static bool started = false;
 #ifdef ARDUINO_ARCH_ESP32
@@ -461,7 +461,7 @@ static bool loadVessel() {
     String server = skServer ? skServer() : String();
     if (server.length() == 0) return false;
     String body;
-    int code = httpGet("http://" + server + "/signalk/v2/api/resources/tides", skToken, body);
+    int code = httpGet("http://" + server + "/signalk/v2/api/resources/tides", skToken ? skToken() : String(), body);
     Place p;
     p.name = "Boot (Signal K)";
     p.vessel = true;
@@ -524,7 +524,7 @@ static void task(void *) {
     }
 }
 
-void begin(const String &text, String (*server)(), const String &token, double (*utcNow)()) {
+void begin(const String &text, String (*server)(), String (*token)(), double (*utcNow)()) {
     if (started) return;
     mutex = xSemaphoreCreateMutex();
     places = parsePlaces(text);
@@ -538,7 +538,7 @@ void begin(const String &text, String (*server)(), const String &token, double (
 }
 
 #else // simulator: no network
-void begin(const String &text, String (*server)(), const String &token, double (*utcNow)()) {
+void begin(const String &text, String (*server)(), String (*token)(), double (*utcNow)()) {
     (void)server;
     (void)token;
     places = parsePlaces(text);

@@ -22,7 +22,7 @@ struct Value {
 };
 
 // server: "host:port" or "" while unknown; demo: demo values as long as there is no server
-void begin(String (*server)(), const String &token, bool demo);
+void begin(String (*server)(), String (*token)(), bool demo);
 
 void wantList();                 // load the list again (the old one stays until it is there)
 int count();                     // number of values in the list, sorted by path

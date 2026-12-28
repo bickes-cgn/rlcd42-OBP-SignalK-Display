@@ -5,6 +5,13 @@ Neue Seiten und Funktionen erhöhen MINOR, reine Fehlerbehebungen PATCH.
 Die Nummer steht in `src/AppConfig.h` (`FW_VERSION`), wird auf der Systemseite und in der
 Weboberfläche angezeigt, und jede Version hat in git ein Tag `vX.Y.Z`.
 
+## 0.18.0 – 2026-12-28
+
+- Das Display fordert sein Signal-K-Token selbst an: Verlangt der Server eine Anmeldung, schickt es eine
+  Zugriffsanfrage; nach der Genehmigung in Signal K (Security → Access Requests) holt es das Token ab,
+  speichert es und verbindet sich ohne Neustart. Von Hand über „Zugriff anfordern“ (Reiter Netzwerk),
+  zum Beispiel für das Schreibrecht der Ankerbefehle. Eine laufende Anfrage übersteht einen Neustart
+
 ## 0.17.0 – 2026-12-26
 
 - Forecast: Zeitraum auch 12 Stunden (Menütaste 12/24/48/72 H, Zeitmarken alle 2 Stunden)

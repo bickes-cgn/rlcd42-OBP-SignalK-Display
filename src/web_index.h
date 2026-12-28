@@ -76,7 +76,7 @@ td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
     <div id="anchorSk" style="display:none;margin-top:10px"><div class="row"><span>Signal-K-Ankeralarm (Plugin):</span><span id="aSkTxt" class="mute"></span></div>
       <div class="row" style="margin-top:6px"><button class="sm" id="aSkDrop" onclick="anchor('src=sk&cmd=drop')">Anker werfen</button><button class="sm warn" id="aSkRaise" onclick="if(confirm('Anker im Signal-K-Plugin lichten?'))anchor('src=sk&cmd=raise')">Anker lichten</button>
         <span class="mute">Radius</span><button class="sm" onclick="anchor('src=sk&step=-1')">&minus;</button><span id="aSkRad" style="min-width:50px;text-align:center"></span><button class="sm" onclick="anchor('src=sk&step=1')">+</button><span id="aSkCmd" class="mute"></span></div>
-      <div class="mute">Die Befehle gehen an das Plugin auf dem Signal-K-Server; ist dort die Zugriffskontrolle an, braucht das Ger&auml;t ein Token mit Schreibrecht (Reiter Netzwerk).</div></div>
+      <div class="mute">Die Befehle gehen an das Plugin auf dem Signal-K-Server; ist dort die Zugriffskontrolle an, braucht das Ger&auml;t Schreibrecht (Reiter Netzwerk, &bdquo;Zugriff anfordern&ldquo;).</div></div>
     <div class="row" style="margin-top:6px"><button class="sm pri" id="aAck" style="display:none" onclick="anchor('cmd=ack')">Alarm quittieren</button></div>
   </div>
   <div id="pageList"></div>
@@ -111,7 +111,9 @@ td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
   <div class="card"><b>WLAN</b><div id="wifiList"></div>
     <div class="mute">Ohne Verbindung zum Bord-WLAN &ouml;ffnet das Ger&auml;t ein eigenes WLAN (Name = Ger&auml;tename) unter http://192.168.4.1</div></div>
   <div class="card"><b>Signal-K-Server</b><div id="skList"></div>
-    <div class="mute">Adresse leer lassen: der Server wird per mDNS gesucht.</div></div>
+    <div class="mute">Adresse leer lassen: der Server wird per mDNS gesucht.</div>
+    <div class="row" style="margin-top:8px"><button onclick="skAccess()">Zugriff anfordern</button><span id="skAcc"></span></div>
+    <div class="mute">Verlangt der Server eine Anmeldung, fragt das Display von selbst an. In Signal K unter <i>Security &rarr; Access Requests</i> genehmigen, das Token holt sich das Display dann allein. F&uuml;r die Befehle an das Plugin &bdquo;Anchor Alarm&ldquo; dort <i>Read/Write</i> w&auml;hlen.</div></div>
 </section>
 <section id="system">
   <div class="card"><b>Status</b><div id="statusBox" class="mute"></div></div>
@@ -275,12 +277,17 @@ function renderSettings(){
  var k=$("skList");k.innerHTML="";
  k.appendChild(field(cfg.signalk,"host","Adresse (IP oder Name)","text"));
  k.appendChild(field(cfg.signalk,"port","Port","int"));
- k.appendChild(field(cfg.signalk,"token","Token (nur bei Zugriffsschutz)","pass"));
+ k.appendChild(field(cfg.signalk,"token","Token (nur bei Zugriffsschutz, kommt mit der Genehmigung)","pass"));
  k.appendChild(field(cfg.signalk,"period","Aktualisierung (ms)","int"));
  k.appendChild(field(cfg.signalk,"timeout","Wert ungültig nach (s)","int"));
 }
 
 // ---- Status / Display ----
+var ACCESS={pending:"wartet auf die Genehmigung in Signal K",granted:"genehmigt, Token gespeichert",denied:"in Signal K abgelehnt",disabled:"Der Server nimmt keine Ger\u00e4teanfragen an (Security \u2192 Settings)",nosecurity:"Der Server hat keinen Zugriffsschutz, ein Token ist nicht n\u00f6tig",busy:"In Signal K liegt noch eine alte Anfrage dieses Displays: dort ablehnen, dann neu anfordern",expired:"Anfrage abgelaufen, bitte neu anfordern",failed:"Server nicht erreichbar oder unerwartete Antwort"},skAsked=0;
+function skAccess(){skAsked=Date.now();$("skAcc").textContent="Anfrage wird gesendet ...";post("/api/skaccess").catch(function(e){skAsked=0;$("skAcc").textContent="Fehler: "+e.message})}
+function showAccess(sk){if(Date.now()-skAsked<4000)return;$("skAcc").textContent=!sk.server&&!sk.access?"Server noch nicht gefunden":ACCESS[sk.access]||(sk.token?"Token vorhanden":"");
+ if(sk.token&&!cfg.signalk.token&&sk.access=="granted"&&!tokenSeen){tokenSeen=1;cfg.signalk.token="********";renderSettings()}}
+var tokenSeen=0;
 function light(q){post("/api/light?"+q).then(function(){setTimeout(refresh,250)})}
 function anchor(q){post("/api/anchor?"+q).then(function(){setTimeout(refresh,250)}).catch(function(e){say("Anker: "+e.message,1)})}
 var ASTATE={OFF:"aus",WATCH:"Wache","ALARM":"ALARM","NO GPS":"KEIN GPS"};
@@ -299,7 +306,7 @@ function refresh(){
   $("statusBox").innerHTML="";[["Firmware",s.sys.version],["Laufzeit",Math.floor(s.sys.uptime/3600)+" h "+Math.floor(s.sys.uptime/60)%60+" min"],["IP",s.wifi.ip||"-"],["Signalstärke",s.wifi.rssi+" dBm"],["Signal K",(s.sk.server||"-")+" – "+s.sk.state+" ("+s.sk.rx+" Nachrichten)"],["Freier Speicher",Math.round(s.sys.heap/1024)+" kB"],["Akku",s.sys.battery>2.5?s.sys.battery.toFixed(2)+" V":"nicht vorhanden"],["Sensor an Bord",s.sys.temp===null?"-":s.sys.temp.toFixed(1)+" °C, "+Math.round(s.sys.hum)+" %"]].forEach(function(r){$("statusBox").appendChild(el("div",{text:r[0]+": "+r[1]}))});
   var k=$("keys");k.innerHTML="";s.keys.forEach(function(label,i){var t=(label=="#LEFT"||label=="#RIGHT")?"":label;k.appendChild(el("button",{cls:s.softkey==i+1?"sel":"",text:t,onclick:function(){if(label&&label!="#LEFT"&&label!="#RIGHT")post("/api/softkey?k="+(i+1)).then(function(){setTimeout(refresh,250)})}}))});
   if(s.light){$("lTxt").textContent=s.light.on?Math.round(s.light.level*100/s.light.levels)+" %":"aus";$("lBtn").textContent=s.light.on?"Ausschalten":"Einschalten"}
-  showAnchor(s.anchor);
+  showAnchor(s.anchor);showAccess(s.sk);
   if($("pages").className=="on")$("screen").src="/screen.bmp?t="+Date.now();
   showLive()}).catch(function(){$("cWifi").className="chip bad";$("cWifi").textContent="keine Verbindung"})
 }

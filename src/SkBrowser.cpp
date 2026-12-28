@@ -133,7 +133,7 @@ static void fill(List &l, JsonObjectConst root) {
 // --- state --------------------------------------------------------------------------
 static SemaphoreHandle_t lock = nullptr;
 static String (*serverFn)() = nullptr;
-static String token;
+static String (*tokenFn)() = nullptr;
 static bool demo = false;
 static List front, back;
 static uint32_t version = 0;
@@ -215,6 +215,7 @@ static const char *get(const String &server, const String &path, JsonDocument &d
     http.setTimeout(8000);
     http.useHTTP10(true); // no chunked answer: the parser reads the stream directly
     if (!http.begin("http://" + server + API + path)) return "Serveradresse falsch";
+    String token = tokenFn ? tokenFn() : String();
     if (token.length()) http.addHeader("Authorization", "Bearer " + token);
     int code = http.GET();
     const char *err = nullptr;
@@ -336,10 +337,10 @@ static void task(void *) {
     }
 }
 
-void begin(String (*server)(), const String &tok, bool useDemo) {
+void begin(String (*server)(), String (*tok)(), bool useDemo) {
     if (lock) return;
     serverFn = server;
-    token = tok;
+    tokenFn = tok;
     demo = useDemo;
 #ifdef ARDUINO_ARCH_ESP32
     front.v = (Value *)heap_caps_malloc(sizeof(Value) * MAX_VALUES, MALLOC_CAP_SPIRAM);

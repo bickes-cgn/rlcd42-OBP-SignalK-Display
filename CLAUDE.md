@@ -74,6 +74,10 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
 - `src/Audio.*` – Töne über ES8311 (Registerfolge nach esp_codec_dev), `buzzer()` der Seiten
   läuft über `buzzerHook`
 - `src/SkClient.*` – WebSocket zum Signal-K-Server in eigener Task
+- `src/SkAuth.*` – Token vom Server (Signal K „device access request“): Anfrage von selbst nach HTTP 401 oder über
+  /api/skaccess, Abfrage alle 5 s im Signal-K-Task, laufende Anfrage in Preferences „skauth“; gespeichert wird das
+  Token in der Hauptschleife. Token überall über `SkAuth::token()` lesen, nicht aus `cfg.skToken`.
+  Der Bordserver heißt `alauna.local` und läuft auf Port 80 (nicht 3000); Lesen ist dort ohne Anmeldung erlaubt
 - `src/SkValues.*` – Pfadzuordnung, Delta-Auswertung, Abo-Nachricht (thread-sicher)
 - `src/PageManager.*` – Seiten aufbauen, zeichnen, Navigation; `addPageKeys()` ergänzt Tasten auf
   OBP60-Seiten ohne deren Code zu ändern (Windseiten: Taste 6 = MAX, Rücksetzen in `handleKeyCode`); `src/PageSystemSK.cpp` Systemseite
@@ -165,3 +169,8 @@ ESP32-S3-WROOM-1-N16R8: 16 MB Flash, 8 MB Octal-PSRAM. Display nie mechanisch be
    Position noch prüfen.
 10. 2026-12-26: Direkt nach dem OTA-Update auf 0.17.0 war das Gerät rund 2 Minuten nicht im WLAN, danach wieder da,
     ohne Absturz (Laufzeit zählte durch), Konfiguration unverändert. Ursache ungeklärt, beobachten.
+11. 2026-12-28: Zugriffsanfrage (SkAuth) auf dem Board gegen einen nachgebauten Server geprüft (von selbst, Knopf,
+    Genehmigung, Neustart, ungültiges Token, Ablehnung, gesperrt, ohne Zugriffsschutz); Genehmigung am echten Bordserver
+    noch nicht. Verbindung zum Bordserver steht. WLAN-Aussetzer aus Punkt 10 wieder aufgetreten: ab 13:25 Uhr rund
+    5½ Minuten weg ohne Neustart (Laufzeit zählte durch), davor zweimal mehrere Minuten, auch mit 0.17.0.
+    Verdacht (nicht belegt): Wechsel zum eingebauten WLAN alle 20 s oder Suchpause, solange ein Handy im eigenen AP ist.
