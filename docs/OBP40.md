@@ -52,8 +52,10 @@ ohne Verbindung wird das zuletzt geladene Bild gezeigt.
 
 **Ohne Kartenserver:** Server auf `osm` stellen. Das Gerät holt die Kacheln dann selbst bei OpenStreetMap
 und OpenSeaMap (nur Kartentyp 1), nennt sich dabei ehrlich, speichert bis zu 80 Kacheln und erneuert sie
-nach 30 Tagen. Geladen wird nur, was angezeigt wird. Der Kartenvermerk bleibt immer sichtbar, das verlangen
-die [Nutzungsregeln](https://operations.osmfoundation.org/policies/tiles/).
+nach 30 Tagen. Geladen wird nur, was angezeigt wird. Der Kartenvermerk steht unten rechts, nach
+dem Öffnen der Karte 5 Sekunden lang und danach im Wechsel mit den Schiffstafeln
+([Attributionsregeln](https://osmfoundation.org/wiki/Licence/Attribution_Guidelines);
+Kartendaten unter ODbL, https://www.openstreetmap.org/copyright).
 
 ### Auto-Zoom
 
@@ -88,7 +90,7 @@ Weboberfläche → **Einstellungen**, danach „Speichern & Neustart“.
 | Einstellung | Wirkung |
 | --- | --- |
 | Kopfzeile und Tastenbeschriftung ausblenden nach Sekunden (0 = nie) | nach dieser Zeit ohne Taste verschwinden beide Leisten; die Karte füllt dann den Bildschirm. Ein Tastendruck holt sie zurück und wirkt wie gewohnt |
-| (dieselbe Zeit, doppelt) | nach der doppelten Zeit verschwinden auf der Karte auch Spuren, Schiffsnamen, Zoomangabe, Maßstab und Schiffstafeln |
+| (dieselbe Zeit, doppelt) | nach der doppelten Zeit verschwinden auf der Karte auch Spuren, Schiffsnamen, Zoomangabe, Maßstab, Schiffstafeln und Kartenvermerk |
 | Nach dem Start weißes Bild | statt der Startseite bleibt das Display bis zum ersten Tastendruck weiß |
 
 ## E-Paper und Schattenbilder

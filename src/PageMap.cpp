@@ -207,13 +207,13 @@ class PageMap : public Page {
         return true;
     }
 
-    // no vessel moving: the names of the last three, grey (every second pixel) bottom right
+    // no vessel moving: the names of the last three, grey (every second pixel) above the copyright
     void recentShips() {
         char names[3][21];
         int n = Ais::recent(names, 3);
         uint16_t bg = commonData->bgcolor;
         for (int i = 0; i < n; i++) {
-            int16_t y = TOP + HEIGHT - 6 - 19 * (n - 1 - i); // newest at the top
+            int16_t y = TOP + HEIGHT - 6 - 19 * (n - i); // newest at the top
             int16_t x1, y1;
             uint16_t tw, th;
             getdisplay().getTextBounds(names[i], 0, 0, &x1, &y1, &tw, &th);
@@ -250,18 +250,22 @@ class PageMap : public Page {
         }
     }
 
-    // bottom line: the data of the vessel as cards that replace each other
-    static const unsigned long CARD_MS = 4000;
+    // bottom line: the data of the vessel as cards that replace each other, then the copyright
+    static const unsigned long CARD_MS = 4000, COPYRIGHT_MS = 1000;
+    static const unsigned long OPENED_MS = 5000; // the copyright after opening the map (attribution guideline)
+    unsigned long openedAt = 0;
     static const int16_t CARD_W = 244;
     String cardShip;                  // vessel of the cards
     unsigned long cardStart = 0;
 
-    void card(const ShipCards &ship) {
+    void card(const ShipCards &ship, const String &copyright) {
         if (ship.name != cardShip) {  // another vessel: start with its name
             cardShip = ship.name;
             cardStart = millis();
         }
-        String text = ship.card[((millis() - cardStart) / CARD_MS) % ship.count];
+        unsigned long t = (millis() - cardStart) % (ship.count * CARD_MS + COPYRIGHT_MS);
+        int i = t / CARD_MS; // == count: the copyright, shorter than a card
+        String text = i < ship.count ? ship.card[i] : copyright;
         int16_t x1, y1;
         uint16_t tw, th;
         for (getdisplay().getTextBounds(text, 0, 0, &x1, &y1, &tw, &th); tw > CARD_W && text.length();
@@ -336,6 +340,8 @@ public:
         ais = fram.read(FRAM_MAP_AIS);
         if (ais != AIS_OFF && ais != AIS_ALL) ais = AIS_MOVING;
     }
+
+    void displayNew(PageData &) override { openedAt = millis(); }
 
     void setupKeys() override {
         Page::setupKeys();
@@ -432,24 +438,25 @@ public:
         else if (!isnan(hd)) heading(hd, 30, false); // standing still or no speed: heading only
         boat();
 
-        // the copyright of the map stays visible, also in the quiet view (terms of the map sources)
-        String copyright = MapView::attribution(commonData->config->getString("mapType").toInt());
-        label(394, TOP + 34, copyright, true);
         if (quiet) {
             // only map, vessels and own boat
             refreshtime = 1000;
             return PAGE_UPDATE;
         }
         label(6, TOP + 16, "Zoom " + String(zoom) + (automatic ? " auto" : "") + (ais == AIS_OFF ? "  AIS aus" : ais == AIS_ALL ? "  AIS alle" : "  AIS ein"));
-        if (drawn && st.length()) label(394, TOP + 52, st, true);
+        if (drawn && st.length()) label(394, TOP + 16, st, true);
         scale(la);
+        String copyright = MapView::attribution(commonData->config->getString("mapType").toInt());
         ShipCards ship;
-        if (ais != AIS_OFF && nearest(la, lo, ship)) {
+        if (millis() - openedAt < OPENED_MS) {
+            label(394, TOP + HEIGHT - 6, copyright, true);
+        } else if (ais != AIS_OFF && nearest(la, lo, ship)) {
             refreshtime = 1000;
-            card(ship);
+            card(ship, copyright);
         } else {
             refreshtime = 1000;
             cardShip = "";
+            label(394, TOP + HEIGHT - 6, copyright, true);
             if (ais != AIS_OFF) recentShips();
         }
         return PAGE_UPDATE;

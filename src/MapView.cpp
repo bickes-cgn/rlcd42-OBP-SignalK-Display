@@ -32,7 +32,7 @@ String attribution(int type) {
     case 6: return "\x89 Esri, OpenSeaMap";
     case 7: case 8: return "\x89 Stadia Maps, OpenSeaMap";
     case 9: return "\x89 FreeNauticalChart";
-    default: return "\x89 OSM, OpenSeaMap";
+    default: return "\x89 OpenStreetMap, OpenSeaMap";
     }
 }
 
