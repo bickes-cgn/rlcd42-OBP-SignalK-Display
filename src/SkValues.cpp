@@ -167,6 +167,14 @@ bool SkStore::handleMessage(const char *json, size_t len) {
     return true;
 }
 
+// Tank, battery, heater, temperature: such sensors often send only every 30 s or so. They get
+// more time; navigation data (position, speed, depth, wind) must not stay when it stops.
+static const unsigned long SLOW_TIMEOUT_MS = 90000;
+static bool slowPath(const String &path) {
+    return path.startsWith("electrical.") || path.startsWith("tanks.") || path.startsWith("environment.inside.") ||
+           path.startsWith("environment.outside.") || path.startsWith("environment.water.");
+}
+
 void SkStore::apply(unsigned long now, unsigned long timeoutMs) {
     GWSYNCHRONIZED(&lock);
     if (satsChanged) {
@@ -180,7 +188,7 @@ void SkStore::apply(unsigned long now, unsigned long timeoutMs) {
         if (s.validFlag) *s.validFlag = false;
     }
     for (auto &s : slots) {
-        if (!s.has || (now - s.ts) > timeoutMs) continue;
+        if (!s.has || (now - s.ts) > (slowPath(s.path) ? max(timeoutMs, SLOW_TIMEOUT_MS) : timeoutMs)) continue;
         if (s.bv) {
             if (s.bv->valid) continue; // an earlier alternative already delivered
             s.bv->value = s.value;
