@@ -19,6 +19,12 @@ Alle Änderungen je Version stehen in [CHANGELOG.md](CHANGELOG.md).
 
 Ausführliche Anleitung: [docs/OBP40.md](docs/OBP40.md).
 
+**So sieht es aus** – lasst euch von meinem alten Display nicht abschrecken:
+
+<img src="docs/obp40-karte.png" width="500" alt="Vollbildkarte mit AIS auf dem OBP40">
+
+*Bildschirmbild vom Gerät. Karte © OpenStreetMap-Mitwirkende, OpenSeaMap.*
+
 Zweites Build-Ziel `obp40` für das OBP40 V1 (Elecrow CrowPanel 4.2: ESP32-S3-N8R8, E-Paper GDEY042T81).
 Auf dem Gerät gelaufen (2026-12-29, Update über WLAN): Start, WLAN, Signal K, Kartenseite. Tasten, Ton und Rückweg noch nicht geprüft.
 

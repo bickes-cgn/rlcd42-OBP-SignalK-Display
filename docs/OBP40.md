@@ -3,6 +3,12 @@
 Für das OBP40 V1 (Elecrow CrowPanel 4.2: ESP32-S3-N8R8, E-Paper 400 × 300). Stand: Release 3 (`1b406b9`).
 Die allgemeine Bedienung (Seiten, Werte, Weboberfläche) steht in der [README](../README.md).
 
+**So sieht es aus** – lasst euch von meinem alten Display nicht abschrecken:
+
+<img src="obp40-karte.png" width="500" alt="Vollbildkarte mit AIS auf dem OBP40">
+
+*Bildschirmbild vom Gerät. Karte © OpenStreetMap-Mitwirkende, OpenSeaMap.*
+
 > **Kein Navigationsgerät.** Karte und AIS-Anzeige kommen verzögert und sind keine Kollisionswarnung.
 
 ## Einspielen
