@@ -168,6 +168,23 @@ class PageMap : public Page {
         return true;
     }
 
+    // no vessel moving: the names of the last three, grey (every second pixel) above the copyright
+    void recentShips() {
+        char names[3][21];
+        int n = Ais::recent(names, 3);
+        uint16_t bg = commonData->bgcolor;
+        for (int i = 0; i < n; i++) {
+            int16_t y = TOP + HEIGHT - 6 - 19 * (n - i); // newest at the top
+            int16_t x1, y1;
+            uint16_t tw, th;
+            getdisplay().getTextBounds(names[i], 0, 0, &x1, &y1, &tw, &th);
+            label(394, y, names[i], true);
+            int16_t left = 394 - tw, top = y + y1;
+            for (int16_t py = top; py < top + (int16_t)th; py++)
+                for (int16_t px = left + ((left + py) & 1); px <= 394; px += 2) getdisplay().drawPixel(px, py, bg);
+        }
+    }
+
     // flag state by the maritime identification digits of the MMSI (ships seen on the Danube)
     static const char *nation(int mid) {
         switch (mid) {
@@ -374,6 +391,7 @@ public:
             refreshtime = 1000;
             cardShip = "";
             label(394, TOP + HEIGHT - 6, MapView::attribution(mtype), true);
+            if (ais != AIS_OFF) recentShips();
         }
         return PAGE_UPDATE;
     }

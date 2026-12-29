@@ -47,6 +47,7 @@ alle (auch liegende als hohle Raute, Name ab Zoom 15).
 In der unteren Zeile wechseln alle 4 s die Daten des nächsten fahrenden Schiffs (Name, von/bis,
 Maße und Tiefgang, Nationalität, Entfernung mit Fahrt und Kurs) und der Kartenvermerk (1 s). AIS sendet
 nur ein Ziel; „von“ erscheint nur, wenn an Bord „A-B“ eingegeben ist.
+Fährt kein Schiff, stehen unten grau die Namen der letzten drei, die gefahren sind.
 Fahrende Schiffe ziehen eine fein gepunktete Spur der letzten 30 Minuten. Die AIS-Daten werden dafür
 auch im Hintergrund gesammelt (alle 20 s); nach einem Neustart füllt sich die Spur neu.
 Anzeige mit Verzögerung, keine Kollisionswarnung.

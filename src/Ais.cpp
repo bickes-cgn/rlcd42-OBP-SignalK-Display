@@ -41,6 +41,28 @@ struct Track {
 };
 static Track *tracks = nullptr; // MAX_SHIPS slots in PSRAM
 
+struct Seen {
+    char name[21];
+    unsigned long at;
+};
+static const int SEEN = 8;
+static Seen seen[SEEN]; // vessels seen moving; an empty name = unused
+
+static void remember(const Ship &s) {
+    if (!s.name[0]) return;
+    int slot = 0;
+    for (int i = 0; i < SEEN; i++) {
+        if (!strcmp(seen[i].name, s.name)) {
+            slot = i;
+            break;
+        }
+        // else an unused slot, or the one not seen for the longest time
+        if (seen[slot].name[0] && (!seen[i].name[0] || millis() - seen[i].at > millis() - seen[slot].at)) slot = i;
+    }
+    strlcpy(seen[slot].name, s.name, sizeof(seen[slot].name));
+    seen[slot].at = millis();
+}
+
 static void addToTrack(const Ship &s) {
     if (!tracks || !s.id) return;
     unsigned long now = millis();
@@ -169,7 +191,10 @@ static bool load(const String &self) {
     memcpy(list, work, n * sizeof(Ship));
     count = n;
     for (int i = 0; i < n; i++)
-        if (work[i].sog >= MOVING_MS) addToTrack(work[i]);
+        if (work[i].sog >= MOVING_MS) {
+            addToTrack(work[i]);
+            remember(work[i]);
+        }
     xSemaphoreGive(lock);
     loaded = millis();
     return true;
@@ -213,6 +238,24 @@ int ships(Ship *out, int max) {
     return n;
 }
 
+int recent(char (*names)[21], int max) {
+    if (!lock) return 0;
+    xSemaphoreTake(lock, portMAX_DELAY);
+    int n = 0;
+    bool used[SEEN] = {};
+    unsigned long now = millis();
+    while (n < max) {
+        int best = -1;
+        for (int i = 0; i < SEEN; i++)
+            if (!used[i] && seen[i].name[0] && (best < 0 || now - seen[i].at < now - seen[best].at)) best = i;
+        if (best < 0) break;
+        used[best] = true;
+        strlcpy(names[n++], seen[best].name, 21);
+    }
+    xSemaphoreGive(lock);
+    return n;
+}
+
 int track(uint32_t id, Point *out, int max) {
     if (!lock || !tracks || !id) return 0;
     int n = 0;
@@ -236,5 +279,6 @@ void begin(String (*)(), String (*)()) {}
 void want() {}
 int ships(Ship *, int) { return 0; }
 int track(uint32_t, Point *, int) { return 0; }
+int recent(char (*)[21], int) { return 0; }
 }
 #endif
