@@ -16,8 +16,9 @@
 
 class PageMap : public Page {
     static const int ZMIN = 8, ZMAX = 17;
-    static const int16_t TOP = 20, HEIGHT = 260;   // map area between header and footer
-    static const int16_t CX = 200, CY = TOP + HEIGHT / 2;
+    static const int16_t TOP = 20, CX = 200;
+    // map area below the header: down to the footer, or to the lower edge while its labels are hidden
+    int16_t HEIGHT = 260, CY = TOP + 130;
     int zoom = 15;
     enum AisMode { AIS_MOVING = 0, AIS_OFF = 1, AIS_ALL = 2 }; // key AIS: off -> on -> all
     int ais = AIS_MOVING;
@@ -333,6 +334,8 @@ public:
         GwApi::BoatValue *cog = pageData.values[3], *sog = pageData.values[4];
         uint16_t fg = commonData->fgcolor;
         getdisplay().setFont(&Ubuntu_Bold8pt8b);
+        HEIGHT = commonData->footerHidden ? 280 : 260;
+        CY = TOP + HEIGHT / 2;
 
         double la = 0, lo = 0, hd = NAN;
         bool pos = lat->valid && lon->valid;

@@ -26,7 +26,7 @@ bool running();
 // the page asks for a map around lat/lon at zoom; the task loads only while this is asked for
 void want(double lat, double lon, int zoom);
 
-// draws the map so that lat/lon lies in the middle of the area x0/y0/w/h (w <= 400, h <= 260);
+// draws the map so that lat/lon lies in the middle of the area x0/y0/w/h (w <= 400, h <= 280);
 // false if no image for this zoom is there yet
 bool draw(int16_t x0, int16_t y0, int16_t w, int16_t h, double lat, double lon, int zoom, uint16_t color);
 

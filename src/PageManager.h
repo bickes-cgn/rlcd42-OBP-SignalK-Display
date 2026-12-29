@@ -98,6 +98,7 @@ private:
     bool menuActive = false;
     int menuKey = -1;
     unsigned long menuTouched = 0;
+    unsigned long lastKeyTime = 0;    // last key press, for hiding the key labels
 
     bool selectable(int key) const;
     int nextSelectable(int from) const;

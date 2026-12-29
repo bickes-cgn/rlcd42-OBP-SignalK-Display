@@ -458,7 +458,10 @@ void PageManager::draw() {
     activatePage();
     addPageKeys();
     if (menuActive && menuKey >= 0) commonData.keydata[menuKey].selected = true;
-    if (header) displayFooter(commonData);
+    // key labels hidden after "keyHide" seconds without a key, until the next one
+    unsigned long hide = (unsigned long)cfg.setting("keyHide").toInt() * 1000UL;
+    commonData.footerHidden = header && hide > 0 && millis() - lastKeyTime >= hide;
+    if (header && !commonData.footerHidden) displayFooter(commonData);
     int ret = ps.page->displayPage(ps.parameters);
     // dead zone on the wind pages, drawn over the unchanged OBP60 page
     if (isWindPage()) NoGoZone::draw(ps.parameters.pageName, cfg.setting("noGoAngle").toFloat(), commonData.fgcolor);
@@ -573,6 +576,7 @@ String PageManager::sendSoftkey(int key) {
         forceDraw = true;
         return "start screen closed";
     }
+    lastKeyTime = millis();
     if (key < 1 || key > 6 || systemPage) return "ignored";
     handleKeyCode(key);
     forceDraw = true;
@@ -588,6 +592,7 @@ String PageManager::sendSoftkey(int key) {
 //   BOOT long : press the selected menu item
 // The selection is cleared after 10 s without a button press.
 void PageManager::button(ButtonEvent ev) {
+    lastKeyTime = millis();
     if (startHold && !Anchor::sounding()) {
         // any key takes the start screen away and does nothing else
         startHold = false;

@@ -52,6 +52,10 @@ Fahrende Schiffe ziehen eine fein gepunktete Spur der letzten 30 Minuten. Die AI
 auch im Hintergrund gesammelt (alle 20 s); nach einem Neustart füllt sich die Spur neu.
 Anzeige mit Verzögerung, keine Kollisionswarnung.
 
+**Tastenbeschriftung ausblenden:** Einstellung `keyHide` (Sekunden, 0 = nie). Nach dieser Zeit ohne
+Tastendruck verschwindet die Fußzeile bis zum nächsten Druck; die Taste wirkt dabei wie gewohnt.
+Die Kartenseite reicht dann bis zum unteren Rand.
+
 Gerätename `obp40` (`http://obp40.local`), eigenes WLAN **obp40**, Passwort **rlcd4242**.
 Das Display wird nur bei geändertem Bild aufgefrischt; gegen Schattenbilder voll nach einem Seitenwechsel
 und spätestens alle 3 Minuten bzw. 120 Teilauffrischungen. Displaylicht entfällt.
