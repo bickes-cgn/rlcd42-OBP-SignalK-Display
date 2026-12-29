@@ -1,6 +1,7 @@
 #include "MapView.h"
 #include <math.h>
 #include "OBP60Extensions.h"
+#include "TileMap.h"
 
 #ifdef ARDUINO_ARCH_ESP32
 #include <WiFi.h>
@@ -49,6 +50,7 @@ static Image front, back;               // front: drawn by the page, back: loade
 static String server;
 static int mapType = 1, dither = 1;
 static bool started = false;
+static bool direct = false;              // server "osm": tiles from OpenStreetMap, see TileMap.h
 static char state[40] = "loading map";
 // wish of the page
 static double wantLat = 0, wantLon = 0;
@@ -266,6 +268,25 @@ static void task(void *) {
         // only while the page is shown (asked within the last 10 s)
         if (asked == 0 || millis() - asked > 10000 || !need) continue;
 
+        if (direct) {
+            // the flash holds single tiles here, so no whole images are kept
+            if (retryAt && (long)(millis() - retryAt) < 0) continue;
+            setState("loading map");
+            const char *why = TileMap::compose(la, lo, z, back.bits, W, H);
+            if (why) {
+                setState(why);
+                retryAt = millis() + 10000;
+                continue;
+            }
+            retryAt = 0;
+            back.lat = la;
+            back.lon = lo;
+            back.zoom = z;
+            back.valid = true;
+            swapIn("");
+            continue;
+        }
+
         // offline copy: used without the server when it covers the wish like a fresh image would
         double cdx, cdy;
         bool haveCopy = cached(z, la, lo, cdx, cdy);
@@ -307,7 +328,8 @@ void begin(const String &srv, int type, int dith) {
     server.trim();
     while (server.endsWith("/")) server.remove(server.length() - 1);
     if (server.length() == 0) return;
-    if (!server.startsWith("http://") && !server.startsWith("https://")) server = "http://" + server;
+    direct = server.equalsIgnoreCase("osm");
+    if (!direct && !server.startsWith("http://") && !server.startsWith("https://")) server = "http://" + server;
     mapType = type < 1 ? 1 : type;
     dither = constrain(dith, 1, 4);
     front.bits = (uint8_t *)heap_caps_malloc(BPR * H, MALLOC_CAP_SPIRAM);
@@ -319,9 +341,10 @@ void begin(const String &srv, int type, int dith) {
     cacheKey = 2166136261u;
     for (size_t i = 0; i < k.length(); i++) cacheKey = (cacheKey ^ (uint8_t)k[i]) * 16777619u;
     if (!LittleFS.exists("/map")) LittleFS.mkdir("/map");
-    readHeads();
+    if (direct) TileMap::begin(dither);
+    else readHeads();
     started = true;
-    xTaskCreate(task, "map", 8192, nullptr, 1, nullptr); // HTTPClient and DNS need some stack
+    xTaskCreate(task, "map", 12288, nullptr, 1, nullptr); // HTTPClient and DNS need some stack
 }
 
 #else // simulator: no network

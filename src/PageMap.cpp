@@ -2,7 +2,7 @@
 // North up, the own position always in the middle. Arrow: where the boat is in 10 minutes
 // (course and speed over ground, COG/SOG; without COG the heading HDT); without speed a short
 // line in the heading direction.
-// Soft keys: 1 ZOOM - / 2 ZOOM + (zoom 8 .. 17, kept in the FRAM data).
+// Soft keys: 1 ZOOM - / 2 ZOOM + (zoom 8 .. 17, kept in the FRAM data), 5 AIS, 6 AUTO (zoom).
 // Without a GPS position and with "useSimuData" the demo position of the anchor watch is used.
 #include <math.h>
 #include "Pagedata.h"
@@ -13,6 +13,7 @@
 
 #define FRAM_MAP_ZOOM 0x0015
 #define FRAM_MAP_AIS 0x0016   // other vessels: see AisMode
+#define FRAM_MAP_AUTO 0x0017  // 1 = automatic zoom
 
 class PageMap : public Page {
     static const int ZMIN = 8, ZMAX = 17;
@@ -20,6 +21,43 @@ class PageMap : public Page {
     // map area: between header and footer, or the whole screen while both are hidden
     int16_t TOP = 20, HEIGHT = 260, CY = 150;
     int zoom = 15;
+    bool autoZoom = false;
+    unsigned long autoChanged = 0;    // millis() of the last automatic change, 0 = none yet
+    unsigned long closeSince = 0;     // automatic zoom is closer than the wide view since, 0 = it is not
+    unsigned long handSince = 0;      // zoomed by hand while AUTO is on, 0 = not
+    static const unsigned long WIDEN_MS = 7UL * 60 * 1000; // then the view goes wide again
+
+    // Automatic zoom, the boat stays in the middle: far enough out that every moving vessel within
+    // 20 km is on the map, so the river is seen as far as there is traffic; without one a fixed
+    // wide view. A change waits 60 s, the map must not reload and flash all the time.
+    static const int AUTO_MIN = 11, AUTO_MAX = 14, AUTO_IDLE = 12;
+    void chooseZoom(double la, double lo) {
+        static Ais::Ship list[Ais::MAX_SHIPS];
+        int n = Ais::ships(list, Ais::MAX_SHIPS);
+        int best = AUTO_MAX;
+        bool any = false;
+        for (int i = 0; i < n; i++) {
+            if (list[i].sog < Ais::MOVING_MS) continue;
+            double north = (list[i].lat - la) * 111320.0, east = (list[i].lon - lo) * 111320.0 * cos(la * DEG_TO_RAD);
+            if (hypot(north, east) > 20000) continue;
+            any = true;
+            while (best > AUTO_MIN) {
+                double dx, dy;
+                MapView::offset(la, lo, list[i].lat, list[i].lon, best, dx, dy);
+                if (fabs(dx) <= CX - 20 && fabs(dy) <= HEIGHT / 2 - 20) break;
+                best--;
+            }
+        }
+        if (!any) best = AUTO_IDLE;
+        // a close view only for a while: after 7 minutes wide again, until the traffic allows it anew
+        if (best <= AUTO_IDLE) closeSince = 0;
+        else if (!closeSince) closeSince = millis() | 1;
+        else if (millis() - closeSince > WIDEN_MS) best = AUTO_IDLE;
+        if (best == zoom) return;
+        if (autoChanged && millis() - autoChanged < 60000) return;
+        zoom = best;
+        autoChanged = millis();
+    }
     enum AisMode { AIS_MOVING = 0, AIS_OFF = 1, AIS_ALL = 2 }; // key AIS: off -> on -> all
     int ais = AIS_MOVING;
 
@@ -56,7 +94,7 @@ class PageMap : public Page {
         double mpp = MapView::metersPerPixel(la, zoom);
         // tracks first, so that no track covers a vessel
         for (int i = 0; i < n; i++) {
-            if (list[i].sog >= Ais::MOVING_MS) track(list[i], la, lo);
+            if (list[i].sog >= Ais::MOVING_MS && !commonData->quiet) track(list[i], la, lo);
         }
         for (int i = 0; i < n; i++) {
             const Ais::Ship &s = list[i];
@@ -75,7 +113,7 @@ class PageMap : public Page {
                 diamond(9, bg);
                 diamond(7, fg);
                 diamond(4, bg);
-                if (zoom >= 15 && s.name[0] && y < TOP + HEIGHT - 30 && y > TOP + 30)
+                if (!commonData->quiet && zoom >= 15 && s.name[0] && y < TOP + HEIGHT - 30 && y > TOP + 30)
                     label(x + 9, y + 4, String(s.name).substring(0, 12), x > 290);
                 continue;
             }
@@ -93,7 +131,7 @@ class PageMap : public Page {
             }
             getdisplay().fillTriangle(px(11, 0), py(11, 0), px(-8, 8), py(-8, 8), px(-8, -8), py(-8, -8), bg);
             getdisplay().fillTriangle(px(8, 0), py(8, 0), px(-6, 5), py(-6, 5), px(-6, -5), py(-6, -5), fg);
-            if (zoom >= 13 && s.name[0] && y < TOP + HEIGHT - 30 && y > TOP + 30)
+            if (!commonData->quiet && zoom >= 13 && s.name[0] && y < TOP + HEIGHT - 30 && y > TOP + 30)
                 label(x + 10, y + 4, String(s.name).substring(0, 12), x > 290);
         }
     }
@@ -169,13 +207,13 @@ class PageMap : public Page {
         return true;
     }
 
-    // no vessel moving: the names of the last three, grey (every second pixel) above the copyright
+    // no vessel moving: the names of the last three, grey (every second pixel) bottom right
     void recentShips() {
         char names[3][21];
         int n = Ais::recent(names, 3);
         uint16_t bg = commonData->bgcolor;
         for (int i = 0; i < n; i++) {
-            int16_t y = TOP + HEIGHT - 6 - 19 * (n - i); // newest at the top
+            int16_t y = TOP + HEIGHT - 6 - 19 * (n - 1 - i); // newest at the top
             int16_t x1, y1;
             uint16_t tw, th;
             getdisplay().getTextBounds(names[i], 0, 0, &x1, &y1, &tw, &th);
@@ -212,20 +250,18 @@ class PageMap : public Page {
         }
     }
 
-    // bottom line: the data of the vessel as cards that replace each other, then the copyright
-    static const unsigned long CARD_MS = 4000, COPYRIGHT_MS = 1000;
+    // bottom line: the data of the vessel as cards that replace each other
+    static const unsigned long CARD_MS = 4000;
     static const int16_t CARD_W = 244;
     String cardShip;                  // vessel of the cards
     unsigned long cardStart = 0;
 
-    void card(const ShipCards &ship, const String &copyright) {
+    void card(const ShipCards &ship) {
         if (ship.name != cardShip) {  // another vessel: start with its name
             cardShip = ship.name;
             cardStart = millis();
         }
-        unsigned long t = (millis() - cardStart) % (ship.count * CARD_MS + COPYRIGHT_MS);
-        int i = t / CARD_MS; // == count: the copyright, shorter than a card
-        String text = i < ship.count ? ship.card[i] : copyright;
+        String text = ship.card[((millis() - cardStart) / CARD_MS) % ship.count];
         int16_t x1, y1;
         uint16_t tw, th;
         for (getdisplay().getTextBounds(text, 0, 0, &x1, &y1, &tw, &th); tw > CARD_W && text.length();
@@ -296,6 +332,7 @@ public:
         commonData = &common;
         int z = fram.read(FRAM_MAP_ZOOM);
         if (z >= ZMIN && z <= ZMAX) zoom = z;
+        autoZoom = fram.read(FRAM_MAP_AUTO) == 1;
         ais = fram.read(FRAM_MAP_AIS);
         if (ais != AIS_OFF && ais != AIS_ALL) ais = AIS_MOVING;
     }
@@ -305,20 +342,28 @@ public:
         commonData->keydata[0].label = "ZOOM -";
         commonData->keydata[1].label = "ZOOM +";
         commonData->keydata[4].label = "AIS";
+        commonData->keydata[5].label = "AUTO";
     }
 
     int handleKey(int key) override {
         if (key == 1 || key == 2) {
             int z = constrain(zoom + (key == 2 ? 1 : -1), ZMIN, ZMAX);
-            if (z != zoom) {
-                zoom = z;
-                fram.write(FRAM_MAP_ZOOM, zoom);
-            }
+            // by hand: with AUTO on, the automatic zoom comes back after 7 minutes
+            if (autoZoom) handSince = millis() | 1;
+            zoom = z;
+            fram.write(FRAM_MAP_ZOOM, zoom);
             return 0;
         }
         if (key == 5) {
             ais = ais == AIS_OFF ? AIS_MOVING : ais == AIS_MOVING ? AIS_ALL : AIS_OFF;
             fram.write(FRAM_MAP_AIS, ais);
+            return 0;
+        }
+        if (key == 6) {
+            autoZoom = !autoZoom;
+            autoChanged = closeSince = handSince = 0;
+            fram.write(FRAM_MAP_AUTO, autoZoom ? 1 : 0);
+            if (!autoZoom) zoom = constrain((int)fram.read(FRAM_MAP_ZOOM), ZMIN, ZMAX);
             return 0;
         }
         if (key == 11) {
@@ -360,6 +405,11 @@ public:
             return PAGE_UPDATE;
         }
 
+        Ais::want();
+        if (handSince && millis() - handSince > WIDEN_MS) handSince = autoChanged = closeSince = 0;
+        bool automatic = autoZoom && !handSince;
+        if (automatic) chooseZoom(la, lo);
+        bool quiet = commonData->quiet;
         MapView::want(la, lo, zoom);
         bool drawn = MapView::draw(0, TOP, 400, HEIGHT, la, lo, zoom, fg);
         String st = MapView::status();
@@ -370,7 +420,6 @@ public:
         }
 
         if (ais != AIS_OFF) {
-            Ais::want();
             vessels(la, lo);
         }
 
@@ -383,18 +432,24 @@ public:
         else if (!isnan(hd)) heading(hd, 30, false); // standing still or no speed: heading only
         boat();
 
-        label(6, TOP + 16, "Zoom " + String(zoom) + (ais == AIS_OFF ? "  AIS aus" : ais == AIS_ALL ? "  AIS alle" : "  AIS ein"));
-        if (drawn && st.length()) label(394, TOP + 16, st, true);
+        // the copyright of the map stays visible, also in the quiet view (terms of the map sources)
+        String copyright = MapView::attribution(commonData->config->getString("mapType").toInt());
+        label(394, TOP + 34, copyright, true);
+        if (quiet) {
+            // only map, vessels and own boat
+            refreshtime = 1000;
+            return PAGE_UPDATE;
+        }
+        label(6, TOP + 16, "Zoom " + String(zoom) + (automatic ? " auto" : "") + (ais == AIS_OFF ? "  AIS aus" : ais == AIS_ALL ? "  AIS alle" : "  AIS ein"));
+        if (drawn && st.length()) label(394, TOP + 52, st, true);
         scale(la);
-        int mtype = commonData->config->getString("mapType").toInt();
         ShipCards ship;
         if (ais != AIS_OFF && nearest(la, lo, ship)) {
-            refreshtime = 500; // so the 1 s of the copyright is not skipped
-            card(ship, MapView::attribution(mtype));
+            refreshtime = 1000;
+            card(ship);
         } else {
             refreshtime = 1000;
             cardShip = "";
-            label(394, TOP + HEIGHT - 6, MapView::attribution(mtype), true);
             if (ais != AIS_OFF) recentShips();
         }
         return PAGE_UPDATE;

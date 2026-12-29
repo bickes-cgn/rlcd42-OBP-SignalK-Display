@@ -457,6 +457,7 @@ void PageManager::draw() {
     // header and key labels hidden after "keyHide" seconds without a key, until the next one
     unsigned long hide = (unsigned long)cfg.setting("keyHide").toInt() * 1000UL;
     commonData.barsHidden = header && hide > 0 && millis() - lastKeyTime >= hide;
+    commonData.quiet = commonData.barsHidden && millis() - lastKeyTime >= 2 * hide;
     if (header && !commonData.barsHidden) displayHeader(commonData, date, time, hdop);
     activatePage();
     addPageKeys();

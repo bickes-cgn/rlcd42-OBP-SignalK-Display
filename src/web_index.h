@@ -266,7 +266,7 @@ function renderSettings(){
  var b=$("setList");b.innerHTML="";
  SETTINGS.forEach(function(s){b.appendChild(s.b?field(cfg.settings,s.k,s.l,"bool"):s.o?field(cfg.settings,s.k,s.l,"list",s.o):field(cfg.settings,s.k,s.l,"num",s.n))});
  var m=$("mapList");m.innerHTML="";
- m.appendChild(field(cfg.settings,"mapServer","Server","text"));
+ m.appendChild(field(cfg.settings,"mapServer","Server (osm = direkt von OpenStreetMap)","text"));
  m.appendChild(field(cfg.settings,"mapType","Kartentyp","list",[["1","OpenStreetMap + OpenSeaMap"],["3","Google Street + OpenSeaMap"],["2","Google Hybrid + OpenSeaMap"],["4","Google Terrain + OpenSeaMap"],["5","OpenTopoMap + OpenSeaMap"],["6","Esri + OpenSeaMap"],["9","Free Nautical Charts (deutsche K\u00fcste, l\u00fcckenhaft)"]]));
  m.appendChild(field(cfg.settings,"mapDither","Rasterung (Graustufen zu Schwarzwei\u00df)","list",[["1","Schwellwert (klar, Voreinstellung)"],["2","Floyd-Steinberg"],["3","Ordered"],["4","Atkinson"]]));
  var c=$("sensList");c.innerHTML="";

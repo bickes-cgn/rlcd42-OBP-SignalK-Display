@@ -47,8 +47,20 @@ Bitte das Standard-Passwort ändern.
 
 ## Kartenseite
 
-Menüpunkte: `ZOOM -`, `ZOOM +` (8 bis 17) und `AIS`. Die Karte kommt vom eingestellten Kartenserver;
+Menüpunkte: `ZOOM -`, `ZOOM +` (8 bis 17), `AIS` und `AUTO`. Die Karte kommt vom eingestellten Kartenserver;
 ohne Verbindung wird das zuletzt geladene Bild gezeigt.
+
+**Ohne Kartenserver:** Server auf `osm` stellen. Das Gerät holt die Kacheln dann selbst bei OpenStreetMap
+und OpenSeaMap (nur Kartentyp 1), nennt sich dabei ehrlich, speichert bis zu 80 Kacheln und erneuert sie
+nach 30 Tagen. Geladen wird nur, was angezeigt wird. Der Kartenvermerk bleibt immer sichtbar, das verlangen
+die [Nutzungsregeln](https://operations.osmfoundation.org/policies/tiles/).
+
+### Auto-Zoom
+
+`AUTO` schaltet ihn ein und aus, deine Position bleibt in der Mitte. Er zoomt so weit heraus, dass alle
+fahrenden Schiffe im Umkreis von 20 km zu sehen sind (Zoom 11 bis 14, ohne Verkehr 12), höchstens einmal
+pro Minute. War er 7 Minuten näher als Zoom 12, weitet er sich wieder. Nach `ZOOM -` / `ZOOM +`
+übernimmt er nach 7 Minuten wieder.
 
 ### AIS
 
@@ -62,7 +74,7 @@ ohne Verbindung wird das zuletzt geladene Bild gezeigt.
 - **Liegend:** hohle Raute, Name ab Zoom 15.
 - **Spur:** Kette aus Ringen, bis zu 30 Minuten zurück. Sie beginnt nach jedem Neustart leer.
 - **Untere Zeile:** alle 4 s eine Tafel zum nächsten fahrenden Schiff: Name, Ziel, Maße und Tiefgang,
-  Nationalität, Entfernung mit Richtung, Fahrt und Kurs; dazwischen 1 s der Kartenvermerk.
+  Nationalität, Entfernung mit Richtung, Fahrt und Kurs.
   AIS sendet nur ein Ziel; „von“ erscheint nur, wenn an Bord „A-B“ eingegeben wurde.
 - **Kein Schiff fährt:** grau die Namen der letzten drei, die gefahren sind.
 
@@ -76,6 +88,7 @@ Weboberfläche → **Einstellungen**, danach „Speichern & Neustart“.
 | Einstellung | Wirkung |
 | --- | --- |
 | Kopfzeile und Tastenbeschriftung ausblenden nach Sekunden (0 = nie) | nach dieser Zeit ohne Taste verschwinden beide Leisten; die Karte füllt dann den Bildschirm. Ein Tastendruck holt sie zurück und wirkt wie gewohnt |
+| (dieselbe Zeit, doppelt) | nach der doppelten Zeit verschwinden auf der Karte auch Spuren, Schiffsnamen, Zoomangabe, Maßstab und Schiffstafeln |
 | Nach dem Start weißes Bild | statt der Startseite bleibt das Display bis zum ersten Tastendruck weiß |
 
 ## E-Paper und Schattenbilder

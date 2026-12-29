@@ -53,7 +53,7 @@ Einstellung „Nach dem Start weißes Bild“: statt der Startseite bleibt das D
 Dreieck in Kursrichtung mit Weg der nächsten 2 Minuten und Namen ab Zoom 13. Menüpunkt `AIS` schaltet um: aus, ein (nur fahrende),
 alle (auch liegende als hohle Raute, Name ab Zoom 15).
 In der unteren Zeile wechseln alle 4 s die Daten des nächsten fahrenden Schiffs (Name, von/bis,
-Maße und Tiefgang, Nationalität, Entfernung mit Fahrt und Kurs) und der Kartenvermerk (1 s). AIS sendet
+Maße und Tiefgang, Nationalität, Entfernung mit Fahrt und Kurs). AIS sendet
 nur ein Ziel; „von“ erscheint nur, wenn an Bord „A-B“ eingegeben ist.
 Fährt kein Schiff, stehen unten grau die Namen der letzten drei, die gefahren sind.
 Fahrende Schiffe ziehen eine Spur aus Ringen der letzten 30 Minuten. Die AIS-Daten werden dafür
