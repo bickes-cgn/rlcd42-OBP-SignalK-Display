@@ -121,3 +121,7 @@ Schattenbilder auf dem E-Paper, vorher und danach. Das goldfarbene Bild im Hinte
 stammt noch von der ursprünglichen Firmware und ist auch danach vorhanden.
 
 <img src="obp40-schatten-vorher.jpg" width="400" alt="Schattenbilder vorher"> <img src="obp40-schatten-danach.jpg" width="400" alt="Schattenbilder danach">
+
+Kompassseite und Karte am Gerät (die Kartenaufnahme zeigt noch den Stand mit Straßen):
+
+<img src="obp40-kompass.jpg" width="400" alt="Kompassseite auf dem OBP40"> <img src="obp40-karte-geraet.jpg" width="400" alt="Karte mit AIS auf dem OBP40">
