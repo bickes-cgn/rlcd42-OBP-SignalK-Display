@@ -1,3 +1,4 @@
+#ifndef HW_OBP40
 #include "RlcdPanel.h"
 #include <SPI.h>
 #include "Board.h"
@@ -128,3 +129,4 @@ void RlcdPanel::setPower(bool on) {
     command(on ? 0x29 : 0x28);
     SPI.endTransaction();
 }
+#endif

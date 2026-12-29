@@ -3,6 +3,7 @@
 // Changes: hardware functions of the OBP60 board removed or stubbed, status line and
 // soft key footer adapted to Signal K and to the two buttons of the RLCD board.
 
+#include "LogBuffer.h"
 #include <Arduino.h>
 #include "SunRise.h"      // Lib for sunrise and sunset calculation
 #include "Pagedata.h"
@@ -45,8 +46,8 @@ void GwLog::logDebug(int level, const char *fmt, ...) {
     va_start(args, fmt);
     vsnprintf(buffer, sizeof(buffer), fmt, args);
     va_end(args);
-    Serial.print(prefix);
-    Serial.println(buffer);
+    logBook.print(prefix);
+    logBook.println(buffer);
 }
 
 Color colorMapping(const String &colorString){

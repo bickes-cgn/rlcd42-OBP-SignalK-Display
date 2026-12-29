@@ -186,10 +186,10 @@ bool AppConfig::fromJson(const String &json, String &error) {
         wifiSsid = wifi["ssid"] | "";
         wifiPass = wifi["pass"] | "";
         apPass = wifi["apPass"] | "rlcd4242";
-        hostname = wifi["hostname"] | "rlcd42";
+        hostname = wifi["hostname"] | DEFAULT_HOSTNAME;
     }
     if (apPass.length() < 8) apPass = "rlcd4242"; // WPA2 needs 8 characters
-    if (hostname.length() == 0) hostname = "rlcd42";
+    if (hostname.length() == 0) hostname = DEFAULT_HOSTNAME;
     JsonObject sk = doc["signalk"];
     if (!sk.isNull()) {
         skHost = sk["host"] | "";

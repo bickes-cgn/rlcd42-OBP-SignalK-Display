@@ -1,6 +1,7 @@
 // Signal K display for the Waveshare ESP32-S3-RLCD-4.2
 // Shows the page layouts of the OBP60 (Open Boat Projects) with data from a
 // Signal K server that is reached over WiFi.
+#include "LogBuffer.h"
 #include <Arduino.h>
 #include <WiFi.h>
 #include <ESPmDNS.h>
@@ -12,7 +13,11 @@
 #include "Board.h"
 #include "AppConfig.h"
 #include "PageManager.h"
+#ifdef HW_OBP40
+#include "EpdPanel.h"
+#else
 #include "RlcdPanel.h"
+#endif
 #include "Buttons.h"
 #include "SkClient.h"
 #include "SkAuth.h"
@@ -26,6 +31,22 @@
 #include "BoardRtc.h"
 #include "SkBrowser.h"
 #include <esp_sntp.h>
+#ifdef HW_OBP40
+#include <esp_ota_ops.h>
+
+// second image descriptor behind the one of the IDF: the update page of the OBP60/OBP40
+// firmware (esp32-nmea2000) only takes files that have it (name and version of the firmware)
+extern "C" __attribute__((used, section(".rodata_custom_desc"))) const esp_app_desc_t obpAppDesc = {
+    ESP_APP_DESC_MAGIC_WORD, 1, {0, 0}, FW_VERSION, "obp40_signalk", "00:00:00", "2026-12-29", "4.4", {}, {}};
+
+// way back without a cable: boot the firmware in the other app partition again. Returns only
+// if there is no usable firmware there.
+static void bootPreviousFirmware() {
+    const esp_partition_t *other = esp_ota_get_next_update_partition(nullptr);
+    if (other && esp_ota_set_boot_partition(other) == ESP_OK) ESP.restart();
+    logBook.println("no previous firmware");
+}
+#endif
 
 // drawing a page needs far more stack than the 8 kB of the default loop task
 SET_LOOP_TASK_STACK_SIZE(32 * 1024);
@@ -34,7 +55,11 @@ static const char *CONFIG_FILE = "/config.json";
 
 static AppConfig cfg;
 static PageManager *pm = nullptr; // created in setup(): nothing touches the hardware during static initialisation
+#ifdef HW_OBP40
+static EpdPanel panel;
+#else
 static RlcdPanel panel;
+#endif
 static Buttons buttons;
 static SkClient signalk;
 static Preferences prefs;
@@ -55,7 +80,7 @@ static bool hasShtc3 = false;
 // ---------------------------------------------------------------- storage --
 static void loadConfig() {
     if (!LittleFS.begin(true)) { // true: format the file system on first start
-        Serial.println("LittleFS not available, using defaults");
+        logBook.println("LittleFS not available, using defaults");
         return;
     }
     File f = LittleFS.open(CONFIG_FILE, "r");
@@ -64,7 +89,7 @@ static void loadConfig() {
     f.close();
     String error;
     if (!cfg.fromJson(json, error)) {
-        Serial.println("config.json ignored: " + error);
+        logBook.println("config.json ignored: " + error);
         cfg.setDefaults();
     }
 }
@@ -102,7 +127,7 @@ static unsigned long lastWifiTry = 0;
 
 static void beginSta() {
     bool builtIn = useBuiltIn || cfg.wifiSsid.length() == 0;
-    Serial.printf("WiFi: connecting to %s\n", builtIn ? WIFI_BUILTIN_SSID : cfg.wifiSsid.c_str());
+    logBook.printf("WiFi: connecting to %s\n", builtIn ? WIFI_BUILTIN_SSID : cfg.wifiSsid.c_str());
     if (builtIn) WiFi.begin(WIFI_BUILTIN_SSID, WIFI_BUILTIN_PASS);
     else WiFi.begin(cfg.wifiSsid.c_str(), cfg.wifiPass.c_str());
     lastWifiTry = millis();
@@ -161,8 +186,8 @@ static void wifiHousekeeping(unsigned long now) {
     static bool wasConnected = false;
     if (connected != wasConnected) {
         wasConnected = connected;
-        if (connected) Serial.printf("WiFi: connected, %s\n", WiFi.localIP().toString().c_str());
-        else Serial.println("WiFi: not connected");
+        if (connected) logBook.printf("WiFi: connected, %s\n", WiFi.localIP().toString().c_str());
+        else logBook.println("WiFi: not connected");
     }
     if (connected) {
         lastConnected = now;
@@ -213,6 +238,14 @@ static void wifiHousekeeping(unsigned long now) {
     systemInfo.rssi = connected ? WiFi.RSSI() : 0;
     systemInfo.freeHeap = ESP.getFreeHeap();
     systemInfo.skState = signalk.stateText();
+    // changes of the Signal K connection and of the access request
+    static String lastSk;
+    String skNow = systemInfo.skState + "  " + st.skServer;
+    if (SkAuth::stateKey()[0]) skNow += String("  access: ") + SkAuth::stateKey();
+    if (skNow != lastSk) {
+        lastSk = skNow;
+        logBook.println("Signal K: " + skNow);
+    }
 }
 
 // -------------------------------------------------------------------- OTA --
@@ -222,6 +255,7 @@ static void startOta() {
     ArduinoOTA.setHostname(cfg.hostname.c_str());
     ArduinoOTA.setPassword(cfg.apPass.c_str());
     ArduinoOTA.onStart([]() {
+        logBook.println("update over WiFi (OTA)");
         ObpDisplay &d = getdisplay();
         d.fillScreen(GxEPD_WHITE);
         d.setTextColor(GxEPD_BLACK);
@@ -245,10 +279,13 @@ static bool shtc3Command(uint16_t cmd) {
 }
 
 static void readBoardSensors() {
-    // 18650 cell: 1:3 divider at the ADC pin
+    // battery cell behind a divider at the ADC pin
     uint32_t mv = 0;
     for (int i = 0; i < 8; i++) mv += analogReadMilliVolts(BATTERY_ADC_PIN);
-    systemInfo.boardBattery = (mv / 8) * 3 / 1000.0f;
+    systemInfo.boardBattery = (mv / 8) * BATTERY_DIVIDER / 1000.0f;
+#ifdef HW_OBP40
+    if (systemInfo.boardBattery > 4.5f) systemInfo.boardBattery = 0; // sensor not fitted
+#endif
 
     // SHTC3 temperature / humidity sensor
     if (!hasShtc3) return;
@@ -302,7 +339,7 @@ static void bootScreen(const String &line) {
     d.setFont(&Ubuntu_Bold16pt8b);
     drawTextCenter(200, 22, "Signal K Display");
     d.setFont(&Ubuntu_Bold8pt8b);
-    drawTextCenter(200, 48, String("RLCD42  v") + FW_VERSION + "      " + line);
+    drawTextCenter(200, 48, String(BOARD_NAME "  v") + FW_VERSION + "      " + line);
     d.drawFastHLine(8, 60, 384, GxEPD_BLACK);
 
     // key table: key | short press | long press
@@ -329,8 +366,17 @@ static void bootScreen(const String &line) {
             d.print(dispText(long2));
         }
     };
+#ifdef HW_OBP40
+    row(106, "Drehrad", "Seite vor /", "zurück", "", "");
+    row(151, "MENU", "nächster", "Menüpunkt", "Systemseite", "");
+    d.setCursor(270, 101);
+    d.print(dispText("drücken:"));
+    d.setCursor(270, 119);
+    d.print(dispText("auslösen"));
+#else
     row(106, "Rechts", "nächste Seite", "", "Systemseite", "");
     row(151, "Links", "nächster", "Menüpunkt", "Menüpunkt", "auslösen");
+#endif
     // table lines: below the heading, between the keys, between the columns
     d.drawFastHLine(8, 86, 384, GxEPD_BLACK);
     d.drawFastHLine(8, 126, 384, GxEPD_BLACK);
@@ -386,18 +432,50 @@ static void checkCrashes() {
     crashMagic = 0x5AFE0042;
     if (crash) crashCount++;
     safeMode = crashCount >= 3;
-    if (crash) Serial.printf("restart after crash (reason %d), %u in a row%s\n", (int)r, (unsigned)crashCount,
+    if (crash) logBook.printf("restart after crash (reason %d), %u in a row%s\n", (int)r, (unsigned)crashCount,
                              safeMode ? ": safe mode" : "");
+}
+
+static const char *resetReason() {
+    switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "power on";
+    case ESP_RST_SW: return "restart";
+    case ESP_RST_PANIC: return "crash";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT: return "watchdog";
+    case ESP_RST_BROWNOUT: return "low voltage";
+    default: return "other";
+    }
 }
 
 void setup() {
     Serial.begin(115200);
+    logBook.begin();
+    logBook.printf("---- start, reason: %s\n", resetReason());
     checkCrashes();
-    Serial.printf("RLCD42 %s starting\n", FW_VERSION);
+    logBook.printf(BOARD_NAME " %s starting\n", FW_VERSION);
+#ifdef HW_OBP40
+    for (int pin : {SD_POWER_PIN, LED_PIN}) {
+        pinMode(pin, OUTPUT);
+        digitalWrite(pin, LOW);
+    }
+    // EXIT held while switching on (2 s), or a crash loop that safe mode did not stop
+    pinMode(BTN_EXIT_PIN, INPUT_PULLUP);
+    int held = 0;
+    while (held < 200 && digitalRead(BTN_EXIT_PIN) == LOW) {
+        delay(10);
+        held++;
+    }
+    if (held >= 200 || crashCount >= 6) {
+        crashCount = 0;
+        bootPreviousFirmware();
+    }
+#endif
 
     bool panelOk = panel.begin();
     getdisplay().setFlush([](const uint8_t *frame, uint16_t, uint16_t) { panel.show(frame); });
-    if (!panelOk) Serial.println("display: out of memory");
+    if (!panelOk) logBook.println("display: out of memory");
 
     loadConfig();
     if (cfg.setting("displayRotate") == "true") getdisplay().setRotation(2);

@@ -48,7 +48,7 @@ td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
 </style>
 </head>
 <body>
-<header><h1>RLCD42 Signal K</h1><span id="cWifi" class="chip">WLAN</span><span id="cSk" class="chip">Signal K</span><span id="cVer" class="chip"></span></header>
+<header><h1>RLCD42 Signal K</h1><span id="cWifi" class="chip">WLAN</span><span id="cSk" class="chip">Signal K</span><span id="cVer" class="chip"></span> <a href="/log" class="chip">Log</a></header>
 <nav id="tabs">
 <button data-t="pages" class="on">Seiten</button><button data-t="values">Werte</button><button data-t="settings">Einstellungen</button><button data-t="net">Netzwerk</button><button data-t="system">System</button>
 </nav>
@@ -58,13 +58,13 @@ td.live{font-variant-numeric:tabular-nums;white-space:nowrap}
     <img id="screen" alt="Display">
     <div id="keys"></div>
     <div class="row">
-      <button class="sm" onclick="btn('key',0)">Rechts: Seite &#9654;</button>
-      <button class="sm" onclick="btn('key',1)">Rechts lang: System</button>
-      <button class="sm" onclick="btn('boot',0)">Links: Men&uuml;punkt</button>
-      <button class="sm" onclick="btn('boot',1)">Links lang: Ausl&ouml;sen</button>
+      <button class="sm" onclick="btn('key',0)">Seite &#9654;</button>
+      <button class="sm" onclick="btn('key',1)">System</button>
+      <button class="sm" onclick="btn('boot',0)">Men&uuml;punkt</button>
+      <button class="sm" onclick="btn('boot',1)">Ausl&ouml;sen</button>
     </div>
-    <div class="row" style="margin:6px 0"><b>Displaylicht</b><button class="sm" id="lBtn" onclick="light('on=toggle')">An/Aus</button><button class="sm" onclick="light('step=-1')">&minus;</button><span id="lTxt" class="mute" style="min-width:70px;text-align:center"></span><button class="sm" onclick="light('step=1')">+</button></div>
-    <div class="mute">Rechts (Taste KEY) bl&auml;ttert durch die Seiten, Links (Taste BOOT) durch die Men&uuml;punkte der Seite; Links lang l&ouml;st den gew&auml;hlten Punkt aus. Ohne Tastendruck wird die Auswahl nach 10 s aufgehoben.</div>
+    <div class="row" id="lRow" style="margin:6px 0"><b>Displaylicht</b><button class="sm" id="lBtn" onclick="light('on=toggle')">An/Aus</button><button class="sm" onclick="light('step=-1')">&minus;</button><span id="lTxt" class="mute" style="min-width:70px;text-align:center"></span><button class="sm" onclick="light('step=1')">+</button></div>
+    <div class="mute">OBP40: Drehrad bl&auml;ttert durch die Seiten, MENU durch die Men&uuml;punkte, Rad dr&uuml;cken l&ouml;st den gew&auml;hlten Punkt aus, MENU lang zeigt die Systemseite. RLCD42: Rechts (KEY) und Links (BOOT), lang dr&uuml;cken f&uuml;r System bzw. Ausl&ouml;sen. Ohne Tastendruck wird die Auswahl nach 10 s aufgehoben.</div>
   </div>
   <div class="card" id="anchorCard" style="display:none"><b>Anker</b>
     <div id="anchorLocal" style="display:none;margin-top:6px">
@@ -305,7 +305,7 @@ function refresh(){
   $("cSk").className="chip "+(s.sk.connected?"ok":"bad");$("cSk").textContent="Signal K "+(s.sk.connected?"verbunden":"getrennt");
   $("statusBox").innerHTML="";[["Firmware",s.sys.version],["Laufzeit",Math.floor(s.sys.uptime/3600)+" h "+Math.floor(s.sys.uptime/60)%60+" min"],["IP",s.wifi.ip||"-"],["Signalstärke",s.wifi.rssi+" dBm"],["Signal K",(s.sk.server||"-")+" – "+s.sk.state+" ("+s.sk.rx+" Nachrichten)"],["Freier Speicher",Math.round(s.sys.heap/1024)+" kB"],["Akku",s.sys.battery>2.5?s.sys.battery.toFixed(2)+" V":"nicht vorhanden"],["Sensor an Bord",s.sys.temp===null?"-":s.sys.temp.toFixed(1)+" °C, "+Math.round(s.sys.hum)+" %"]].forEach(function(r){$("statusBox").appendChild(el("div",{text:r[0]+": "+r[1]}))});
   var k=$("keys");k.innerHTML="";s.keys.forEach(function(label,i){var t=(label=="#LEFT"||label=="#RIGHT")?"":label;k.appendChild(el("button",{cls:s.softkey==i+1?"sel":"",text:t,onclick:function(){if(label&&label!="#LEFT"&&label!="#RIGHT")post("/api/softkey?k="+(i+1)).then(function(){setTimeout(refresh,250)})}}))});
-  if(s.light){$("lTxt").textContent=s.light.on?Math.round(s.light.level*100/s.light.levels)+" %":"aus";$("lBtn").textContent=s.light.on?"Ausschalten":"Einschalten"}
+  $("lRow").style.display=s.light?"":"none";if(s.light){$("lTxt").textContent=s.light.on?Math.round(s.light.level*100/s.light.levels)+" %":"aus";$("lBtn").textContent=s.light.on?"Ausschalten":"Einschalten"}
   showAnchor(s.anchor);showAccess(s.sk);
   if($("pages").className=="on")$("screen").src="/screen.bmp?t="+Date.now();
   showLive()}).catch(function(){$("cWifi").className="chip bad";$("cWifi").textContent="keine Verbindung"})

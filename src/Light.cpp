@@ -22,7 +22,7 @@ static void apply() {
         duty = (uint32_t)lround(rel * maxDuty);
         if (duty < 1) duty = 1;
     }
-#ifdef ARDUINO_ARCH_ESP32
+#if defined(ARDUINO_ARCH_ESP32) && !defined(HW_OBP40)
     ledcWrite(PWM_CHANNEL, duty);
 #else
     (void)duty;
@@ -35,7 +35,7 @@ void begin() {
     isOn = fram.read(FRAM_LIGHT_ON) == 1;
     lvl = fram.read(FRAM_LIGHT_LEVEL);
     if (lvl < 1 || lvl > LEVELS) lvl = 5;
-#ifdef ARDUINO_ARCH_ESP32
+#if defined(ARDUINO_ARCH_ESP32) && !defined(HW_OBP40)
     ledcSetup(PWM_CHANNEL, PWM_FREQ, PWM_BITS);
     ledcAttachPin(LIGHT_PIN, PWM_CHANNEL);
 #endif

@@ -4,6 +4,7 @@
 #include "SelectValue.h"
 #include "Anchor.h"
 #include "NoGoZone.h"
+#include "Board.h"
 
 SystemInfo systemInfo;
 
@@ -50,7 +51,11 @@ static std::vector<PageDescription *> &allPages() {
         &registerPageKeelPosition, &registerPageRollPitch, &registerPageClock, &registerPageWeather,
         &registerPageBME280, &registerPageVoltage, &registerPageBattery, &registerPageBattery2,
         &registerPageSolar, &registerPageGenerator, &registerPagePowerHistory, &registerPageFluid, &registerPageSkyView,
-        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageTides, &registerPageForecast, &registerPageMap, &registerPageAnchorMap, &registerPageLight, &registerPageWhite};
+        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageTides, &registerPageForecast, &registerPageMap, &registerPageAnchorMap,
+#ifndef HW_OBP40
+        &registerPageLight, // the OBP40 has no display light
+#endif
+        &registerPageWhite};
     return list;
 }
 
@@ -601,10 +606,17 @@ void PageManager::button(ButtonEvent ev) {
     forceDraw = true;
     keypressed = true;
     // open menu of the page SelectValue: the buttons move in its list, KEY does not change the page
+    #ifdef HW_OBP40
+    // the wheel moves in the list, Exit goes one level back
+    int listKey = ev == BTN_PREV ? SelectValue::KEY_UP : ev == BTN_BOOT_LONG ? SelectValue::KEY_OK
+                  : ev == BTN_BACK ? SelectValue::KEY_BACK : SelectValue::KEY_DOWN;
+#else
+    int listKey = ev == BTN_BOOT_SHORT ? SelectValue::KEY_DOWN : ev == BTN_BOOT_LONG ? SelectValue::KEY_OK : SelectValue::KEY_BACK;
+#endif
     if (SelectValue::menuOpen() && !systemPage && ev != BTN_KEY_LONG) {
         if (keyBeep) buzzer(ev == BTN_BOOT_LONG ? TONE_PRESS : TONE_KEY, KEY_TONE_MS);
         menuActive = false;
-        handleKeyCode(ev == BTN_BOOT_SHORT ? SelectValue::KEY_DOWN : ev == BTN_BOOT_LONG ? SelectValue::KEY_OK : SelectValue::KEY_BACK);
+        handleKeyCode(listKey);
         return;
     }
     if (keyBeep) {
@@ -622,6 +634,13 @@ void PageManager::button(ButtonEvent ev) {
     case BTN_KEY_SHORT:
         menuActive = false;
         handleKeyCode(9);
+        break;
+    case BTN_PREV:
+        menuActive = false;
+        handleKeyCode(10);
+        break;
+    case BTN_BACK:
+        menuActive = false;   // clear the selection
         break;
     case BTN_KEY_LONG:
         showSystemPage(true);

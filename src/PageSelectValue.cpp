@@ -264,6 +264,13 @@ class PageSelectValue : public Page {
         uint16_t fg = commonData->fgcolor;
         getdisplay().fillRect(0, 279, 400, 21, commonData->bgcolor);
         getdisplay().drawFastHLine(0, 280, 400, fg);
+#ifdef HW_OBP40
+        getdisplay().setFont(&Ubuntu_Bold8pt8b);
+        getdisplay().setTextColor(fg);
+        drawTextCenter(200, 290, levels.empty() ? "Rad: bl\xC4ttern   dr\xDC" "cken: w\xC4hlen   EXIT: Ende"
+                                                : "Rad: bl\xC4ttern   dr\xDC" "cken: w\xC4hlen   EXIT: zur\xDC" "ck");
+        return;
+#endif
         getdisplay().drawFastVLine(116, 280, 20, fg);
         getdisplay().drawFastVLine(270, 280, 20, fg);
         getdisplay().setFont(&Ubuntu_Bold8pt8b);
@@ -331,8 +338,13 @@ class PageSelectValue : public Page {
             getdisplay().setFont(&Ubuntu_Bold16pt8b);
             drawTextCenter(200, 110, "Kein Wert gew\xC4hlt");
             getdisplay().setFont(&Ubuntu_Bold10pt8b);
+#ifdef HW_OBP40
+            drawTextCenter(200, 160, "MENU: WERT markieren");
+            drawTextCenter(200, 185, "Rad dr\xDC" "cken: Liste \xD6" "ffnen");
+#else
             drawTextCenter(200, 160, "Links kurz: WERT markieren");
             drawTextCenter(200, 185, "Links lang: Liste \xD6" "ffnen");
+#endif
             return;
         }
         SkBrowser::want(path);

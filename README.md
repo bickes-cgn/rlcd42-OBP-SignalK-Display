@@ -15,6 +15,33 @@ Alle Änderungen je Version stehen in [CHANGELOG.md](CHANGELOG.md).
 > **Kein Navigationsgerät.** Karte, Gezeiten, Wetter und Ankeralarm sind Hilfen. Sie ersetzen weder
 > amtliche Unterlagen noch die Ankerwache.
 
+## OBP40
+
+Zweites Build-Ziel `obp40` für das OBP40 V1 (Elecrow CrowPanel 4.2: ESP32-S3-N8R8, E-Paper GDEY042T81).
+Auf dem Gerät gelaufen (2026-12-29, Update über WLAN): Start, WLAN, Signal K, Kartenseite. Tasten, Ton und Rückweg noch nicht geprüft.
+
+```
+pio run -e obp40 -t upload   # über USB (CH340-Wandler)
+```
+
+| Taste | Funktion |
+| --- | --- |
+| Drehrad vor / zurück | nächste / vorige Seite, in der Werteliste: Zeile |
+| Drehrad drücken | gewählten Menüpunkt auslösen |
+| MENU kurz / lang | nächsten Menüpunkt wählen / Systemseite |
+| EXIT | Auswahl aufheben, in der Werteliste: eine Ebene zurück |
+
+**Ohne Kabel** von der OBP60/OBP40-Originalfirmware: deren Weboberfläche → Update →
+`.pio/build/obp40/firmware.bin`. Die Warnung „different type: obp40_signalk“ ist dabei normal.
+
+**Log:** `http://obp40.local/log` (Gerätename ggf. anpassen) zeigt die Meldungen, auch die von vor einem
+Neustart oder Absturz; beim Ausschalten gehen sie verloren.
+
+**Zurück zur vorherigen Firmware:** EXIT gedrückt halten und einschalten bzw. neu starten (2 s halten).
+
+Gerätename `obp40` (`http://obp40.local`), eigenes WLAN **obp40**, Passwort **rlcd4242**.
+Das Display wird nur bei geändertem Bild aufgefrischt, voll alle 10 Minuten. Displaylicht entfällt.
+
 ## Stand
 
 Auf dem Board geprüft: Display, Tasten, Ton, WLAN, Update über WLAN, Weboberfläche und die eigenen Seiten,
