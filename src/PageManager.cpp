@@ -454,14 +454,14 @@ void PageManager::draw() {
 
     PageStruct &ps = pages[pageNumber];
     bool header = ps.description && ps.description->header;
-    if (header) displayHeader(commonData, date, time, hdop);
+    // header and key labels hidden after "keyHide" seconds without a key, until the next one
+    unsigned long hide = (unsigned long)cfg.setting("keyHide").toInt() * 1000UL;
+    commonData.barsHidden = header && hide > 0 && millis() - lastKeyTime >= hide;
+    if (header && !commonData.barsHidden) displayHeader(commonData, date, time, hdop);
     activatePage();
     addPageKeys();
     if (menuActive && menuKey >= 0) commonData.keydata[menuKey].selected = true;
-    // key labels hidden after "keyHide" seconds without a key, until the next one
-    unsigned long hide = (unsigned long)cfg.setting("keyHide").toInt() * 1000UL;
-    commonData.footerHidden = header && hide > 0 && millis() - lastKeyTime >= hide;
-    if (header && !commonData.footerHidden) displayFooter(commonData);
+    if (header && !commonData.barsHidden) displayFooter(commonData);
     int ret = ps.page->displayPage(ps.parameters);
     // dead zone on the wind pages, drawn over the unchanged OBP60 page
     if (isWindPage()) NoGoZone::draw(ps.parameters.pageName, cfg.setting("noGoAngle").toFloat(), commonData.fgcolor);

@@ -115,7 +115,7 @@ typedef struct{
     GwApi::BoatValue *date = nullptr;
     uint16_t fgcolor;
     uint16_t bgcolor;
-    bool footerHidden = false; // key labels hidden: a page may use their lines
+    bool barsHidden = false;   // header and key labels hidden: a page may use the whole screen
   bool keylock = false;
     String powermode;
 } CommonData;

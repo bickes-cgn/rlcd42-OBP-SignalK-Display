@@ -48,13 +48,13 @@ In der unteren Zeile wechseln alle 4 s die Daten des nächsten fahrenden Schiffs
 Maße und Tiefgang, Nationalität, Entfernung mit Fahrt und Kurs) und der Kartenvermerk (1 s). AIS sendet
 nur ein Ziel; „von“ erscheint nur, wenn an Bord „A-B“ eingegeben ist.
 Fährt kein Schiff, stehen unten grau die Namen der letzten drei, die gefahren sind.
-Fahrende Schiffe ziehen eine fein gepunktete Spur der letzten 30 Minuten. Die AIS-Daten werden dafür
+Fahrende Schiffe ziehen eine Spur aus Ringen der letzten 30 Minuten. Die AIS-Daten werden dafür
 auch im Hintergrund gesammelt (alle 20 s); nach einem Neustart füllt sich die Spur neu.
 Anzeige mit Verzögerung, keine Kollisionswarnung.
 
-**Tastenbeschriftung ausblenden:** Einstellung `keyHide` (Sekunden, 0 = nie). Nach dieser Zeit ohne
-Tastendruck verschwindet die Fußzeile bis zum nächsten Druck; die Taste wirkt dabei wie gewohnt.
-Die Kartenseite reicht dann bis zum unteren Rand.
+**Kopfzeile und Tastenbeschriftung ausblenden:** Einstellung `keyHide` (Sekunden, 0 = nie). Nach dieser Zeit ohne
+Tastendruck verschwinden Kopf- und Fußzeile bis zum nächsten Druck; die Taste wirkt dabei wie gewohnt.
+Die Karte füllt dann den ganzen Bildschirm.
 
 Gerätename `obp40` (`http://obp40.local`), eigenes WLAN **obp40**, Passwort **rlcd4242**.
 Das Display wird nur bei geändertem Bild aufgefrischt; gegen Schattenbilder voll nach einem Seitenwechsel

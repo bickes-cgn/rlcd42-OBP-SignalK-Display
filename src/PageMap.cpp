@@ -16,14 +16,14 @@
 
 class PageMap : public Page {
     static const int ZMIN = 8, ZMAX = 17;
-    static const int16_t TOP = 20, CX = 200;
-    // map area below the header: down to the footer, or to the lower edge while its labels are hidden
-    int16_t HEIGHT = 260, CY = TOP + 130;
+    static const int16_t CX = 200;
+    // map area: between header and footer, or the whole screen while both are hidden
+    int16_t TOP = 20, HEIGHT = 260, CY = 150;
     int zoom = 15;
     enum AisMode { AIS_MOVING = 0, AIS_OFF = 1, AIS_ALL = 2 }; // key AIS: off -> on -> all
     int ais = AIS_MOVING;
 
-    // fine dotted line along the way the vessel has come
+    // string of beads (dark rings with a light centre) along the way the vessel has come
     void track(const Ais::Ship &s, double la, double lo) {
         static Ais::Point p[Ais::TRACK_POINTS];
         int n = Ais::track(s.id, p, Ais::TRACK_POINTS);
@@ -35,11 +35,11 @@ class PageMap : public Page {
             double x = CX + dx, y = CY + dy;
             if (i > 0) {
                 double len = hypot(x - px, y - py), d = rest;
-                for (; d < len; d += 6) {
+                for (; d < len; d += 8) {
                     int16_t qx = (int16_t)lround(px + (x - px) * d / len), qy = (int16_t)lround(py + (y - py) * d / len);
-                    if (qx < 2 || qx > 396 || qy < TOP + 2 || qy > TOP + HEIGHT - 3) continue;
-                    getdisplay().fillRect(qx - 1, qy - 1, 4, 4, bg);
-                    getdisplay().fillRect(qx, qy, 2, 2, fg);
+                    if (qx < 4 || qx > 395 || qy < TOP + 4 || qy > TOP + HEIGHT - 5) continue;
+                    getdisplay().fillCircle(qx, qy, 4, fg);
+                    getdisplay().fillCircle(qx, qy, 1, bg);
                 }
                 rest = d - len;
             }
@@ -334,7 +334,8 @@ public:
         GwApi::BoatValue *cog = pageData.values[3], *sog = pageData.values[4];
         uint16_t fg = commonData->fgcolor;
         getdisplay().setFont(&Ubuntu_Bold8pt8b);
-        HEIGHT = commonData->footerHidden ? 280 : 260;
+        TOP = commonData->barsHidden ? 0 : 20;
+        HEIGHT = commonData->barsHidden ? 300 : 260;
         CY = TOP + HEIGHT / 2;
 
         double la = 0, lo = 0, hd = NAN;

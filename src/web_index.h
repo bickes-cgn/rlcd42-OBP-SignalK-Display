@@ -146,7 +146,7 @@ var SETTINGS=[
  {k:"displaycolor",l:"Darstellung",o:["Normal","Inverse"]},
  {k:"displayRotate",l:"Display um 180° drehen",b:1},
  {k:"startWhite",l:"Nach dem Start weißes Bild statt Startseite, bis eine Taste gedrückt wird (gegen Einbrennen)",b:1},
- {k:"keyHide",l:"Tastenbeschriftung ausblenden nach Sekunden ohne Tastendruck (0 = nie)",n:1},
+ {k:"keyHide",l:"Kopfzeile und Tastenbeschriftung ausblenden nach Sekunden ohne Tastendruck (0 = nie)",n:1},
  {k:"noGoAngle",l:"Toter Bereich auf den Windseiten: Am-Wind-Winkel in Grad (0 = aus)",n:1},
  {k:"calcTrueWnds",l:"Wahren Wind berechnen, wenn er fehlt",b:1},
  {k:"smoothCharts",l:"Diagramme glätten",b:1},

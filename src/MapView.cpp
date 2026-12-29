@@ -197,7 +197,7 @@ static int readBody(HTTPClient &http, char *buf, int cap) {
 
 static const char *load(double lat, double lon, int zoom) {
     static char *body = nullptr;
-    static const int CAP = 40000;  // JSON of a 480 x 340 image: about 27 kB
+    static const int CAP = 40000;  // JSON of a 480 x 360 image: about 29 kB
     if (body == nullptr) body = (char *)heap_caps_malloc(CAP, MALLOC_CAP_SPIRAM);
     if (body == nullptr) return "no memory";
     char url[300];
