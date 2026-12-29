@@ -110,6 +110,7 @@ static const DefaultSetting defaultSettings[] = {
     {"backlight", "Off"},
     {"flashLED", "Off"},
     {"buzzerPower", "50"},       // speaker volume 0..100 %, 0 = off
+    {"startWhite", "false"},     // white screen after the start, to clean the e-paper
     {"keyBeep", "true"},         // short tone on every button press
     {"noGoAngle", "40"},         // wind pages: dead zone, smallest angle to the wind (degrees), 0 = off
     {"tidePlaces", "Helgoland;bsh:helgoland_binnenhafen|Borkum; bsh:borkum_fischerbalje|Knock; bsh:knock|Langeoog; bsh:langeoog|"

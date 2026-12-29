@@ -39,8 +39,21 @@ Neustart oder Absturz; beim Ausschalten gehen sie verloren.
 
 **Zurück zur vorherigen Firmware:** EXIT gedrückt halten und einschalten bzw. neu starten (2 s halten).
 
+Einstellung „Nach dem Start weißes Bild“: statt der Startseite bleibt das Display bis zum ersten Tastendruck weiß.
+
+**AIS auf der Kartenseite:** fahrende Schiffe aus Signal K (ab ca. 1 kn, Position höchstens 5 min alt) als
+Dreieck in Kursrichtung mit Weg der nächsten 2 Minuten und Namen ab Zoom 13. Menüpunkt `AIS` schaltet um: aus, ein (nur fahrende),
+alle (auch liegende als hohle Raute, Name ab Zoom 15).
+In der unteren Zeile wechseln alle 4 s die Daten des nächsten fahrenden Schiffs (Name, von/bis,
+Maße und Tiefgang, Nationalität, Entfernung mit Fahrt und Kurs) und der Kartenvermerk (1 s). AIS sendet
+nur ein Ziel; „von“ erscheint nur, wenn an Bord „A-B“ eingegeben ist.
+Fahrende Schiffe ziehen eine fein gepunktete Spur der letzten 30 Minuten. Die AIS-Daten werden dafür
+auch im Hintergrund gesammelt (alle 20 s); nach einem Neustart füllt sich die Spur neu.
+Anzeige mit Verzögerung, keine Kollisionswarnung.
+
 Gerätename `obp40` (`http://obp40.local`), eigenes WLAN **obp40**, Passwort **rlcd4242**.
-Das Display wird nur bei geändertem Bild aufgefrischt, voll alle 10 Minuten. Displaylicht entfällt.
+Das Display wird nur bei geändertem Bild aufgefrischt; gegen Schattenbilder voll nach einem Seitenwechsel
+und spätestens alle 3 Minuten bzw. 120 Teilauffrischungen. Displaylicht entfällt.
 
 ## Stand
 

@@ -9,14 +9,93 @@
 #include "OBP60Extensions.h"
 #include "MapView.h"
 #include "Anchor.h"
+#include "Ais.h"
 
 #define FRAM_MAP_ZOOM 0x0015
+#define FRAM_MAP_AIS 0x0016   // other vessels: see AisMode
 
 class PageMap : public Page {
     static const int ZMIN = 8, ZMAX = 17;
     static const int16_t TOP = 20, HEIGHT = 260;   // map area between header and footer
     static const int16_t CX = 200, CY = TOP + HEIGHT / 2;
     int zoom = 15;
+    enum AisMode { AIS_MOVING = 0, AIS_OFF = 1, AIS_ALL = 2 }; // key AIS: off -> on -> all
+    int ais = AIS_MOVING;
+
+    // fine dotted line along the way the vessel has come
+    void track(const Ais::Ship &s, double la, double lo) {
+        static Ais::Point p[Ais::TRACK_POINTS];
+        int n = Ais::track(s.id, p, Ais::TRACK_POINTS);
+        uint16_t fg = commonData->fgcolor, bg = commonData->bgcolor;
+        double px = 0, py = 0, rest = 0;
+        for (int i = 0; i <= n; i++) { // the last segment ends at the vessel
+            double dx, dy;
+            MapView::offset(la, lo, i < n ? p[i].lat : s.lat, i < n ? p[i].lon : s.lon, zoom, dx, dy);
+            double x = CX + dx, y = CY + dy;
+            if (i > 0) {
+                double len = hypot(x - px, y - py), d = rest;
+                for (; d < len; d += 6) {
+                    int16_t qx = (int16_t)lround(px + (x - px) * d / len), qy = (int16_t)lround(py + (y - py) * d / len);
+                    if (qx < 2 || qx > 396 || qy < TOP + 2 || qy > TOP + HEIGHT - 3) continue;
+                    getdisplay().fillRect(qx - 1, qy - 1, 4, 4, bg);
+                    getdisplay().fillRect(qx, qy, 2, 2, fg);
+                }
+                rest = d - len;
+            }
+            px = x;
+            py = y;
+        }
+    }
+
+    // other vessels; moving: triangle in the direction of the course, line = way in 2 minutes, name
+    void vessels(double la, double lo) {
+        static Ais::Ship list[Ais::MAX_SHIPS];
+        uint16_t fg = commonData->fgcolor, bg = commonData->bgcolor;
+        int n = Ais::ships(list, Ais::MAX_SHIPS);
+        double mpp = MapView::metersPerPixel(la, zoom);
+        // tracks first, so that no track covers a vessel
+        for (int i = 0; i < n; i++) {
+            if (list[i].sog >= Ais::MOVING_MS) track(list[i], la, lo);
+        }
+        for (int i = 0; i < n; i++) {
+            const Ais::Ship &s = list[i];
+            double dx, dy;
+            MapView::offset(la, lo, s.lat, s.lon, zoom, dx, dy);
+            if (fabs(dx) > CX - 8 || fabs(dy) > HEIGHT / 2 - 8) continue; // outside the map
+            int16_t x = CX + (int16_t)lround(dx), y = CY + (int16_t)lround(dy);
+            if (s.sog < Ais::MOVING_MS) {
+                if (ais != AIS_ALL) continue;
+                // moored or at anchor: hollow diamond without direction, name only when zoomed in;
+                // filled light inside and around, so it differs from the symbols of the chart
+                auto diamond = [&](int16_t r, uint16_t col) {
+                    getdisplay().fillTriangle(x - r, y, x, y - r, x + r, y, col);
+                    getdisplay().fillTriangle(x - r, y, x, y + r, x + r, y, col);
+                };
+                diamond(9, bg);
+                diamond(7, fg);
+                diamond(4, bg);
+                if (zoom >= 15 && s.name[0] && y < TOP + HEIGHT - 30 && y > TOP + 30)
+                    label(x + 9, y + 4, String(s.name).substring(0, 12), x > 290);
+                continue;
+            }
+            double dir = isnan(s.cog) ? 0 : s.cog, sn = sin(dir), cs = cos(dir);
+            auto px = [&](double ahead, double side) { return (int16_t)lround(x + ahead * sn + side * cs); };
+            auto py = [&](double ahead, double side) { return (int16_t)lround(y - ahead * cs + side * sn); };
+            if (!isnan(s.cog)) {
+                double len = fmin(s.sog * 120.0 / mpp, 90.0);
+                // stop at the edge of the map: header and footer stay free
+                while (len > 0 && (px(len, 0) < 1 || px(len, 0) > 398 || py(len, 0) < TOP + 1 || py(len, 0) > TOP + HEIGHT - 2)) len -= 2;
+                if (len > 9) {
+                    getdisplay().drawLine(x + 1, y, px(len, 0) + 1, py(len, 0), bg);
+                    getdisplay().drawLine(x, y, px(len, 0), py(len, 0), fg);
+                }
+            }
+            getdisplay().fillTriangle(px(11, 0), py(11, 0), px(-8, 8), py(-8, 8), px(-8, -8), py(-8, -8), bg);
+            getdisplay().fillTriangle(px(8, 0), py(8, 0), px(-6, 5), py(-6, 5), px(-6, -5), py(-6, -5), fg);
+            if (zoom >= 13 && s.name[0] && y < TOP + HEIGHT - 30 && y > TOP + 30)
+                label(x + 10, y + 4, String(s.name).substring(0, 12), x > 290);
+        }
+    }
 
     // text with a background box, so it stays readable on the map
     void label(int16_t x, int16_t y, const String &text, bool right = false) {
@@ -29,6 +108,112 @@ class PageMap : public Page {
         getdisplay().setTextColor(fg);
         getdisplay().setCursor(left, y);
         getdisplay().print(text);
+    }
+
+    struct ShipCards {
+        String name, card[5];
+        int count = 0;
+    };
+
+    // data of the nearest moving vessel; false = none
+    bool nearest(double la, double lo, ShipCards &out) {
+        static Ais::Ship list[Ais::MAX_SHIPS];
+        int n = Ais::ships(list, Ais::MAX_SHIPS);
+        double mx = 111320.0 * cos(la * DEG_TO_RAD), my = 111320.0;
+        int best = -1;
+        double bestDist = 0, east = 0, north = 0;
+        for (int i = 0; i < n; i++) {
+            if (list[i].sog < Ais::MOVING_MS) continue;
+            double e = (list[i].lon - lo) * mx, no = (list[i].lat - la) * my, d = hypot(e, no);
+            if (best < 0 || d < bestDist) {
+                best = i;
+                bestDist = d;
+                east = e;
+                north = no;
+            }
+        }
+        if (best < 0) return false;
+        const Ais::Ship &s = list[best];
+        out.name = s.name[0] ? s.name : "Schiff";
+        static const char *points[] = {"N", "NO", "O", "SO", "S", "SW", "W", "NW"};
+        double bearing = atan2(east, north) * RAD_TO_DEG;
+        out.count = 0;
+        auto add = [&](const String &t) { out.card[out.count++] = t; };
+        add(out.name);
+        // AIS only sends a destination; "A-B" or "A>B" entered on board is shown as from - to
+        String dest = s.dest;
+        dest.replace("<", "");
+        while (dest.indexOf("  ") >= 0) dest.replace("  ", " ");
+        dest.trim();
+        int sep = dest.indexOf('>');
+        if (sep < 0 && dest.indexOf(' ') < 0) sep = dest.indexOf('-');
+        if (sep > 0 && sep < (int)dest.length() - 1)
+            add("von " + dest.substring(0, sep) + " bis " + dest.substring(sep + 1));
+        else if (dest.length())
+            add("bis " + dest);
+        String size;
+        if (s.length > 0) {
+            size = String((int)lround(s.length));
+            if (s.beam > 0) size += " x " + String((int)lround(s.beam));
+            size += " m";
+        }
+        if (s.draft > 0) size += (size.length() ? ", " : "") + String("Tg ") + String(s.draft, 1) + " m";
+        if (size.length()) add(size);
+        const char *flag = nation(s.mid);
+        if (flag) add(String("Nat: ") + flag);
+        String move = (bestDist < 1000 ? String((int)(bestDist / 10) * 10) + " m " : String(bestDist / 1000, 1) + " km ") +
+                      points[(int)lround((bearing + 360) / 45) % 8] + ", " + String(s.sog * 3.6, 1) + " km/h";
+        if (!isnan(s.cog)) move += ", " + String((int)lround(s.cog * RAD_TO_DEG) % 360) + "\x90";
+        add(move);
+        return true;
+    }
+
+    // flag state by the maritime identification digits of the MMSI (ships seen on the Danube)
+    static const char *nation(int mid) {
+        switch (mid) {
+        case 201: return "Albanien";
+        case 203: return "\xB6sterreich";
+        case 205: return "Belgien";
+        case 207: return "Bulgarien";
+        case 209: case 210: case 212: return "Zypern";
+        case 211: case 218: return "Deutschland";
+        case 215: case 229: case 248: case 249: case 256: return "Malta";
+        case 227: case 228: return "Frankreich";
+        case 238: return "Kroatien";
+        case 243: return "Ungarn";
+        case 244: case 245: case 246: return "Niederlande";
+        case 253: return "Luxemburg";
+        case 261: return "Polen";
+        case 264: return "Rum\xC4nien";
+        case 267: return "Slowakei";
+        case 269: return "Schweiz";
+        case 270: return "Tschechien";
+        case 272: return "Ukraine";
+        case 279: return "Serbien";
+        default: return nullptr;
+        }
+    }
+
+    // bottom line: the data of the vessel as cards that replace each other, then the copyright
+    static const unsigned long CARD_MS = 4000, COPYRIGHT_MS = 1000;
+    static const int16_t CARD_W = 244;
+    String cardShip;                  // vessel of the cards
+    unsigned long cardStart = 0;
+
+    void card(const ShipCards &ship, const String &copyright) {
+        if (ship.name != cardShip) {  // another vessel: start with its name
+            cardShip = ship.name;
+            cardStart = millis();
+        }
+        unsigned long t = (millis() - cardStart) % (ship.count * CARD_MS + COPYRIGHT_MS);
+        int i = t / CARD_MS; // == count: the copyright, shorter than a card
+        String text = i < ship.count ? ship.card[i] : copyright;
+        int16_t x1, y1;
+        uint16_t tw, th;
+        for (getdisplay().getTextBounds(text, 0, 0, &x1, &y1, &tw, &th); tw > CARD_W && text.length();
+             getdisplay().getTextBounds(text, 0, 0, &x1, &y1, &tw, &th))
+            text.remove(text.length() - 1);
+        label(394, TOP + HEIGHT - 6, text, true);
     }
 
     // thick line with a light border, visible on dark and on light map parts; len in pixels,
@@ -93,12 +278,15 @@ public:
         commonData = &common;
         int z = fram.read(FRAM_MAP_ZOOM);
         if (z >= ZMIN && z <= ZMAX) zoom = z;
+        ais = fram.read(FRAM_MAP_AIS);
+        if (ais != AIS_OFF && ais != AIS_ALL) ais = AIS_MOVING;
     }
 
     void setupKeys() override {
         Page::setupKeys();
         commonData->keydata[0].label = "ZOOM -";
         commonData->keydata[1].label = "ZOOM +";
+        commonData->keydata[4].label = "AIS";
     }
 
     int handleKey(int key) override {
@@ -108,6 +296,11 @@ public:
                 zoom = z;
                 fram.write(FRAM_MAP_ZOOM, zoom);
             }
+            return 0;
+        }
+        if (key == 5) {
+            ais = ais == AIS_OFF ? AIS_MOVING : ais == AIS_MOVING ? AIS_ALL : AIS_OFF;
+            fram.write(FRAM_MAP_AIS, ais);
             return 0;
         }
         if (key == 11) {
@@ -155,6 +348,11 @@ public:
             getdisplay().setFont(&Ubuntu_Bold8pt8b);
         }
 
+        if (ais != AIS_OFF) {
+            Ais::want();
+            vessels(la, lo);
+        }
+
         // 10-minute arrow: SOG (m/s) * 600 s in pixels of this zoom; COG first, else the heading
         double dir = cog->valid ? cog->value : hd;
         double mpp = MapView::metersPerPixel(la, zoom);
@@ -164,11 +362,19 @@ public:
         else if (!isnan(hd)) heading(hd, 30, false); // standing still or no speed: heading only
         boat();
 
-        label(6, TOP + 16, "Zoom " + String(zoom));
+        label(6, TOP + 16, "Zoom " + String(zoom) + (ais == AIS_OFF ? "  AIS aus" : ais == AIS_ALL ? "  AIS alle" : "  AIS ein"));
         if (drawn && st.length()) label(394, TOP + 16, st, true);
         scale(la);
         int mtype = commonData->config->getString("mapType").toInt();
-        label(394, TOP + HEIGHT - 6, MapView::attribution(mtype), true);
+        ShipCards ship;
+        if (ais != AIS_OFF && nearest(la, lo, ship)) {
+            refreshtime = 500; // so the 1 s of the copyright is not skipped
+            card(ship, MapView::attribution(mtype));
+        } else {
+            refreshtime = 1000;
+            cardShip = "";
+            label(394, TOP + HEIGHT - 6, MapView::attribution(mtype), true);
+        }
         return PAGE_UPDATE;
     }
 };

@@ -26,6 +26,7 @@
 #include "Light.h"
 #include "Anchor.h"
 #include "MapView.h"
+#include "Ais.h"
 #include "Tides.h"
 #include "Weather.h"
 #include "BoardRtc.h"
@@ -479,6 +480,11 @@ void setup() {
 
     loadConfig();
     if (cfg.setting("displayRotate") == "true") getdisplay().setRotation(2);
+    if (cfg.setting("startWhite") == "true") {
+        // stays until a key is pressed (holdStartScreen below): nothing that could burn in
+        getdisplay().fillScreen(GxEPD_WHITE);
+        getdisplay().nextPage();
+    } else
     bootScreen(cfg.wifiSsid.length() ? "WiFi: " + cfg.wifiSsid : "Setup WiFi: " + cfg.hostname + " / " + cfg.apPass);
 
     // page settings that the OBP60 keeps in its FRAM (last page, modes of some pages)
@@ -528,6 +534,7 @@ void setup() {
         }
         for (const auto &p : cfg.pages) {
             if (p.type == "Map" || p.type == "AnchorMap") {
+                Ais::begin([]() { return signalk.server(); }, SkAuth::token);
                 MapView::begin(cfg.setting("mapServer"), cfg.setting("mapType").toInt(), cfg.setting("mapDither").toInt());
                 break;
             }
