@@ -17,6 +17,8 @@ Alle Änderungen je Version stehen in [CHANGELOG.md](CHANGELOG.md).
 
 ## OBP40
 
+Ausführliche Anleitung: [docs/OBP40.md](docs/OBP40.md).
+
 Zweites Build-Ziel `obp40` für das OBP40 V1 (Elecrow CrowPanel 4.2: ESP32-S3-N8R8, E-Paper GDEY042T81).
 Auf dem Gerät gelaufen (2026-12-29, Update über WLAN): Start, WLAN, Signal K, Kartenseite. Tasten, Ton und Rückweg noch nicht geprüft.
 

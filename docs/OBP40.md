@@ -1,0 +1,89 @@
+# Signal-K-Display auf dem OBP40 – Anleitung
+
+Für das OBP40 V1 (Elecrow CrowPanel 4.2: ESP32-S3-N8R8, E-Paper 400 × 300). Stand: Release 3 (`1b406b9`).
+Die allgemeine Bedienung (Seiten, Werte, Weboberfläche) steht in der [README](../README.md).
+
+> **Kein Navigationsgerät.** Karte und AIS-Anzeige kommen verzögert und sind keine Kollisionswarnung.
+
+## Einspielen
+
+**Über WLAN** (von dieser Firmware oder von der OBP60/OBP40-Originalfirmware): Weboberfläche des Geräts
+öffnen → System → Firmware-Update → `obp40-signalk-firmware.bin` hochladen. Die Originalfirmware warnt
+„different type: obp40_signalk“; das ist dabei normal. Das Gerät startet danach neu.
+
+**Über USB** (aus dem Quellcode): `pio run -e obp40 -t upload`. Vorher den Flash sichern:
+`esptool read_flash 0 0x800000 sicherung.bin`.
+
+### Zurück zur vorherigen Firmware
+
+EXIT gedrückt halten und einschalten (2 s halten). Das startet die Firmware im zweiten Speicherplatz, also
+immer **die davor eingespielte**. Nach einem weiteren Update ist das nicht mehr die Originalfirmware.
+Dieser Weg ist auf dem Gerät noch nicht erprobt.
+
+## Erste Einrichtung
+
+1. Ohne bekanntes WLAN öffnet das Gerät ein eigenes WLAN **obp40** (Passwort **rlcd4242**).
+2. `http://192.168.4.1` öffnen → **Netzwerk**: Bord-WLAN und Passwort eintragen, Signal-K-Server prüfen.
+3. Verlangt der Server eine Anmeldung: in Signal K unter *Security → Access Requests* genehmigen.
+4. Danach ist das Gerät unter `http://obp40.local` erreichbar (bei anderem Gerätenamen entsprechend).
+
+Bitte das Standard-Passwort ändern.
+
+## Tasten
+
+| Taste | Funktion |
+| --- | --- |
+| Drehrad vor / zurück | nächste / vorige Seite; in der Werteliste: Zeile |
+| Drehrad drücken | gewählten Menüpunkt auslösen |
+| MENU kurz | nächsten Menüpunkt wählen |
+| MENU lang | Systemseite |
+| EXIT | Auswahl aufheben; in der Werteliste: eine Ebene zurück |
+
+## Kartenseite
+
+Menüpunkte: `ZOOM -`, `ZOOM +` (8 bis 17) und `AIS`. Die Karte kommt vom eingestellten Kartenserver;
+ohne Verbindung wird das zuletzt geladene Bild gezeigt.
+
+### AIS
+
+| Stufe | Anzeige |
+| --- | --- |
+| AIS aus | keine Schiffe |
+| AIS ein | fahrende Schiffe (ab ca. 1 kn) |
+| AIS alle | zusätzlich liegende Schiffe |
+
+- **Fahrend:** Dreieck in Kursrichtung, Linie = Weg der nächsten 2 Minuten, Name ab Zoom 13.
+- **Liegend:** hohle Raute, Name ab Zoom 15.
+- **Spur:** Kette aus Ringen, bis zu 30 Minuten zurück. Sie beginnt nach jedem Neustart leer.
+- **Untere Zeile:** alle 4 s eine Tafel zum nächsten fahrenden Schiff: Name, Ziel, Maße und Tiefgang,
+  Nationalität, Entfernung mit Richtung, Fahrt und Kurs; dazwischen 1 s der Kartenvermerk.
+  AIS sendet nur ein Ziel; „von“ erscheint nur, wenn an Bord „A-B“ eingegeben wurde.
+- **Kein Schiff fährt:** grau die Namen der letzten drei, die gefahren sind.
+
+Der Signal-K-Server muss die AIS-Ziele liefern (`/signalk/v1/api/vessels`). Das Gerät holt sie alle
+10 s bei angezeigter Karte, sonst alle 20 s.
+
+## Einstellungen für das OBP40
+
+Weboberfläche → **Einstellungen**, danach „Speichern & Neustart“.
+
+| Einstellung | Wirkung |
+| --- | --- |
+| Kopfzeile und Tastenbeschriftung ausblenden nach Sekunden (0 = nie) | nach dieser Zeit ohne Taste verschwinden beide Leisten; die Karte füllt dann den Bildschirm. Ein Tastendruck holt sie zurück und wirkt wie gewohnt |
+| Nach dem Start weißes Bild | statt der Startseite bleibt das Display bis zum ersten Tastendruck weiß |
+
+## E-Paper und Schattenbilder
+
+Das Display wird nur bei geändertem Bild aufgefrischt, voll nach einem Seitenwechsel und spätestens alle
+3 Minuten bzw. 120 Teilauffrischungen. Kurze Reste beim Wechsel der unteren Zeile sind möglich. Ein lange
+unverändert gezeigtes Bild kann sich festsetzen und bleibt dann als bräunlicher Schatten sichtbar.
+
+## Fehlersuche
+
+- `http://obp40.local/log`: Meldungen, auch von vor einem Neustart oder Absturz (beim Ausschalten weg).
+- „no GPS position“ auf der Karte: Es kommt keine Position an, z. B. während Signal K neu verbindet.
+
+## Stand der Erprobung
+
+Auf einem OBP40 gelaufen: Update über WLAN, WLAN, Signal K, Kartenseite mit AIS. Tasten, Ton, der Rückweg
+und das Flashen über USB sind nicht systematisch geprüft. Ein Akku-Langzeittest fehlt.
