@@ -20,7 +20,7 @@ static const int MAX_TILES = 80;                 // in the flash, about 1 MB
 static const time_t REFRESH_S = 30L * 24 * 3600; // older tiles are fetched again (policy: keep 7 days or more)
 static const unsigned long BLOCKED_MS = 10UL * 60 * 1000;
 static const int PNG_CAP = 200000;
-static const uint32_t MAGIC = 0x324C4954;        // "TIL2": change when the look of the tiles changes
+static const uint32_t MAGIC = 0x334C4954;        // "TIL3": change when the look of the tiles changes
 static const char *USER_AGENT = "OBP40-SignalK-Display/" FW_VERSION;
 
 struct Head {
@@ -120,9 +120,9 @@ static void toBits() {
             int i = y * TS + x, v = gray[i];
             bool black;
             if (water[i]) {
-                // rivers and lakes: half black with a black bank line, so the river stands out
+                // rivers and lakes: a third black with a black bank line, so the river stands out
                 // (narrow streams become solid lines)
-                black = bank(x, y) || ((x + y) & 1);
+                black = bank(x, y) || (x + y) % 3 == 0;
             } else if (dither == 2 || dither == 4) {
                 v += cur[x + 1] / 16;
                 black = v < 128;
