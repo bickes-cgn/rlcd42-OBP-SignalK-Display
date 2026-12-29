@@ -110,3 +110,14 @@ unverändert gezeigtes Bild kann sich festsetzen und bleibt dann als bräunliche
 
 Auf einem OBP40 gelaufen: Update über WLAN, WLAN, Signal K, Kartenseite mit AIS. Tasten, Ton, der Rückweg
 und das Flashen über USB sind nicht systematisch geprüft. Ein Akku-Langzeittest fehlt.
+
+## Fotos
+
+Platine des OBP40 von oben:
+
+<img src="obp40-platine.jpg" width="400" alt="Platine an der Oberkante des OBP40">
+
+Schattenbilder auf dem E-Paper, vorher und danach. Das goldfarbene Bild im Hintergrund
+stammt noch von der ursprünglichen Firmware und ist auch danach vorhanden.
+
+<img src="obp40-schatten-vorher.jpg" width="400" alt="Schattenbilder vorher"> <img src="obp40-schatten-danach.jpg" width="400" alt="Schattenbilder danach">
