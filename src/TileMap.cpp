@@ -20,7 +20,7 @@ static const int MAX_TILES = 80;                 // in the flash, about 1 MB
 static const time_t REFRESH_S = 30L * 24 * 3600; // older tiles are fetched again (policy: keep 7 days or more)
 static const unsigned long BLOCKED_MS = 10UL * 60 * 1000;
 static const int PNG_CAP = 200000;
-static const uint32_t MAGIC = 0x314C4954;        // "TIL1"
+static const uint32_t MAGIC = 0x324C4954;        // "TIL2": change when the look of the tiles changes
 static const char *USER_AGENT = "OBP40-SignalK-Display/" FW_VERSION;
 
 struct Head {
@@ -76,6 +76,11 @@ static void pngLine(PNGDRAW *d) {
         int i = d->y * TS + x;
         int l = (r * 77 + g * 150 + b * 29) >> 8;
         if (!overlay) {
+            // roads are of no use on the water and compete with the river. They become white:
+            // the warm colours of motorways and main roads (fill and casing), and the light grey
+            // edges of the small ones
+            int low = min(r, min(g, b)), high = max(r, max(g, b));
+            if ((r >= 100 && r - b > 45) || (high - low < 14 && l >= 165)) l = 255;
             gray[i] = (l * a + 255 * (255 - a)) / 255;
             water[i] = b > r + 25 && b > 180 && g > r + 10; // the blue of rivers and lakes
         } else if (a > 0) {
@@ -92,6 +97,16 @@ static bool decode(int len) {
     return ok;
 }
 
+// water pixel with land at most 2 pixels away (beyond the tile edge counts as water)
+static bool bank(int x, int y) {
+    for (int d = 1; d <= 2; d++) {
+        if ((x >= d && !water[y * TS + x - d]) || (x < TS - d && !water[y * TS + x + d]) ||
+            (y >= d && !water[(y - d) * TS + x]) || (y < TS - d && !water[(y + d) * TS + x]))
+            return true;
+    }
+    return false;
+}
+
 // gray -> bits256
 static void toBits() {
     static const uint8_t bayer[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
@@ -104,7 +119,11 @@ static void toBits() {
         for (int x = 0; x < TS; x++) {
             int i = y * TS + x, v = gray[i];
             bool black;
-            if (dither == 2 || dither == 4) {
+            if (water[i]) {
+                // rivers and lakes: half black with a black bank line, so the river stands out
+                // (narrow streams become solid lines)
+                black = bank(x, y) || ((x + y) & 1);
+            } else if (dither == 2 || dither == 4) {
                 v += cur[x + 1] / 16;
                 black = v < 128;
                 int e = v - (black ? 0 : 255);
@@ -115,8 +134,7 @@ static void toBits() {
             } else if (dither == 3) {
                 black = v < bayer[y & 3][x & 3] * 16 + 8;
             } else {
-                // threshold as the converter uses it; rivers and lakes get a light pattern
-                black = water[i] ? (bayer[y & 3][x & 3] < 4) : v < 189;
+                black = v < 189; // threshold as the converter uses it
             }
             if (black) bits256[y * TS / 8 + x / 8] |= 0x80 >> (x & 7);
         }

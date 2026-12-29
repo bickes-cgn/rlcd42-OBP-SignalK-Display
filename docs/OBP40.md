@@ -50,7 +50,9 @@ Bitte das Standard-Passwort ändern.
 Menüpunkte: `ZOOM -`, `ZOOM +` (8 bis 17), `AIS` und `AUTO`. Die Karte kommt vom eingestellten Kartenserver;
 ohne Verbindung wird das zuletzt geladene Bild gezeigt.
 
-**Ohne Kartenserver:** Server auf `osm` stellen. Das Gerät holt die Kacheln dann selbst bei OpenStreetMap
+**Ohne Kartenserver:** Server auf `osm` stellen. Flüsse und Seen erscheinen dabei grau mit schwarzer Uferlinie, Straßen sind ausgeblendet
+(Nummernschilder, Namen und Brückenränder können stehen bleiben).
+ Das Gerät holt die Kacheln dann selbst bei OpenStreetMap
 und OpenSeaMap (nur Kartentyp 1), nennt sich dabei ehrlich, speichert bis zu 80 Kacheln und erneuert sie
 nach 30 Tagen. Geladen wird nur, was angezeigt wird. Der Kartenvermerk steht unten rechts, nach
 dem Öffnen der Karte 5 Sekunden lang und danach im Wechsel mit den Schiffstafeln
