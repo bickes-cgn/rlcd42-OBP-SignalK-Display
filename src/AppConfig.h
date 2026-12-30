@@ -1,6 +1,7 @@
 // Configuration model of the firmware. It is stored as one JSON document
 // (/config.json on LittleFS) and edited through the web interface.
 #pragma once
+#include "Board.h"
 #include <Arduino.h>
 #include <vector>
 #include <map>
@@ -30,7 +31,7 @@ public:
     String wifiSsid;
     String wifiPass;
     String apPass = "rlcd4242";
-    String hostname = "rlcd42";
+    String hostname = DEFAULT_HOSTNAME;
     // Signal K server
     String skHost;          // empty: find the server with mDNS
     int skPort = 3000;

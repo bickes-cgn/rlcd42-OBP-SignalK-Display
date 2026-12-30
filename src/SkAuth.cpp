@@ -1,3 +1,4 @@
+#include "Board.h"
 #include "SkAuth.h"
 #include <ArduinoJson.h>
 #include <Preferences.h>
@@ -163,7 +164,7 @@ static bool evaluate(const String &answer) {
 static void sendRequest(const String &server) {
     JsonDocument doc;
     doc["clientId"] = clientId();
-    doc["description"] = "RLCD42 Display (" + name + ")";
+    doc["description"] = String(BOARD_NAME " Display (") + name + ")";
     String body, answer;
     serializeJson(doc, body);
     int code = http("http://" + server + "/signalk/v1/access/requests", &body, String(), answer);

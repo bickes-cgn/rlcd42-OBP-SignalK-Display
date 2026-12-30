@@ -110,12 +110,18 @@ static const DefaultSetting defaultSettings[] = {
     {"backlight", "Off"},
     {"flashLED", "Off"},
     {"buzzerPower", "50"},       // speaker volume 0..100 %, 0 = off
+    {"startWhite", "false"},     // white screen after the start, to clean the e-paper
+    {"keyHide", "0"},            // seconds without a key until header and key labels are hidden, 0 = never
     {"keyBeep", "true"},         // short tone on every button press
     {"noGoAngle", "40"},         // wind pages: dead zone, smallest angle to the wind (degrees), 0 = off
     {"tidePlaces", "Helgoland;bsh:helgoland_binnenhafen|Borkum; bsh:borkum_fischerbalje|Knock; bsh:knock|Langeoog; bsh:langeoog|"
                    "Norderney; bsh:norderney_riffgat|Wangerooge Hafen; bsh:wangerooge_hafen|Vlissingen; rws:vlissingen"}, // page Tides, see Tides.h
     {"weatherPlaces", "Helgoland;54.18;7.89|Cuxhaven;53.87;8.72|Emden;53.35;7.19|Norderney;53.70;7.16"}, // page Forecast, see Weather.h
+#ifdef HW_OBP40
+    {"mapServer", "osm"},        // page Map: tiles straight from OpenStreetMap, see TileMap.h
+#else
     {"mapServer", "http://norbert-walter.dnshome.de"}, // page Map: Maps Converter server, see MapView.h
+#endif
     {"mapType", "1"},            // 1 OpenStreetMap + OpenSeaMap, 2..4 Google, 5 OpenTopoMap, 6 Esri, 9 FreeNauticalChart
     {"mapDither", "1"},          // 1 threshold, 2 Floyd-Steinberg, 3 ordered, 4 Atkinson
     {"powerMode", "Max Power"},
@@ -186,10 +192,10 @@ bool AppConfig::fromJson(const String &json, String &error) {
         wifiSsid = wifi["ssid"] | "";
         wifiPass = wifi["pass"] | "";
         apPass = wifi["apPass"] | "rlcd4242";
-        hostname = wifi["hostname"] | "rlcd42";
+        hostname = wifi["hostname"] | DEFAULT_HOSTNAME;
     }
     if (apPass.length() < 8) apPass = "rlcd4242"; // WPA2 needs 8 characters
-    if (hostname.length() == 0) hostname = "rlcd42";
+    if (hostname.length() == 0) hostname = DEFAULT_HOSTNAME;
     JsonObject sk = doc["signalk"];
     if (!sk.isNull()) {
         skHost = sk["host"] | "";

@@ -15,6 +15,59 @@ Alle Änderungen je Version stehen in [CHANGELOG.md](CHANGELOG.md).
 > **Kein Navigationsgerät.** Karte, Gezeiten, Wetter und Ankeralarm sind Hilfen. Sie ersetzen weder
 > amtliche Unterlagen noch die Ankerwache.
 
+## OBP40
+
+Ausführliche Anleitung: [docs/OBP40.md](docs/OBP40.md).
+
+**So sieht es aus** – lasst euch von meinem alten Display nicht abschrecken:
+
+<img src="docs/obp40-karte.png" width="500" alt="Vollbildkarte mit AIS auf dem OBP40">
+
+*Bildschirmbild vom Gerät. Karte © OpenStreetMap-Mitwirkende, OpenSeaMap.*
+
+Zweites Build-Ziel `obp40` für das OBP40 V1 (Elecrow CrowPanel 4.2: ESP32-S3-N8R8, E-Paper GDEY042T81).
+Auf dem Gerät gelaufen (2026-12-29, Update über WLAN): Start, WLAN, Signal K, Kartenseite. Tasten, Ton und Rückweg noch nicht geprüft.
+
+```
+pio run -e obp40 -t upload   # über USB (CH340-Wandler)
+```
+
+| Taste | Funktion |
+| --- | --- |
+| Drehrad vor / zurück | nächste / vorige Seite, in der Werteliste: Zeile |
+| Drehrad drücken | gewählten Menüpunkt auslösen |
+| MENU kurz / lang | nächsten Menüpunkt wählen / Systemseite |
+| EXIT | Auswahl aufheben, in der Werteliste: eine Ebene zurück |
+
+**Ohne Kabel** von der OBP60/OBP40-Originalfirmware: deren Weboberfläche → Update →
+`.pio/build/obp40/firmware.bin`. Die Warnung „different type: obp40_signalk“ ist dabei normal.
+
+**Log:** `http://obp40.local/log` (Gerätename ggf. anpassen) zeigt die Meldungen, auch die von vor einem
+Neustart oder Absturz; beim Ausschalten gehen sie verloren.
+
+**Zurück zur vorherigen Firmware:** EXIT gedrückt halten und einschalten bzw. neu starten (2 s halten).
+
+Einstellung „Nach dem Start weißes Bild“: statt der Startseite bleibt das Display bis zum ersten Tastendruck weiß.
+
+**AIS auf der Kartenseite:** fahrende Schiffe aus Signal K (ab ca. 1 kn, Position höchstens 5 min alt) als
+Dreieck in Kursrichtung mit Weg der nächsten 2 Minuten und Namen ab Zoom 13. Menüpunkt `AIS` schaltet um: aus, ein (nur fahrende),
+alle (auch liegende als hohle Raute, Name ab Zoom 15).
+In der unteren Zeile wechseln alle 4 s die Daten des nächsten fahrenden Schiffs (Name, von/bis,
+Maße und Tiefgang, Nationalität, Entfernung mit Fahrt und Kurs). AIS sendet
+nur ein Ziel; „von“ erscheint nur, wenn an Bord „A-B“ eingegeben ist.
+Fährt kein Schiff, stehen unten grau die Namen der letzten drei, die gefahren sind.
+Fahrende Schiffe ziehen eine Spur aus Ringen der letzten 30 Minuten. Die AIS-Daten werden dafür
+auch im Hintergrund gesammelt (alle 20 s); nach einem Neustart füllt sich die Spur neu.
+Anzeige mit Verzögerung, keine Kollisionswarnung.
+
+**Kopfzeile und Tastenbeschriftung ausblenden:** Einstellung `keyHide` (Sekunden, 0 = nie). Nach dieser Zeit ohne
+Tastendruck verschwinden Kopf- und Fußzeile bis zum nächsten Druck; die Taste wirkt dabei wie gewohnt.
+Die Karte füllt dann den ganzen Bildschirm.
+
+Gerätename `obp40` (`http://obp40.local`), eigenes WLAN **obp40**, Passwort **rlcd4242**.
+Das Display wird nur bei geändertem Bild aufgefrischt; gegen Schattenbilder voll nach einem Seitenwechsel
+und spätestens alle 3 Minuten bzw. 120 Teilauffrischungen. Displaylicht entfällt.
+
 ## Stand
 
 Auf dem Board geprüft: Display, Tasten, Ton, WLAN, Update über WLAN, Weboberfläche und die eigenen Seiten,

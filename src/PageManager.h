@@ -11,7 +11,7 @@
 #include "OBP60Extensions.h"
 #include "OBPDataOperations.h"
 
-enum ButtonEvent { BTN_KEY_SHORT, BTN_KEY_LONG, BTN_BOOT_SHORT, BTN_BOOT_LONG };
+enum ButtonEvent { BTN_KEY_SHORT, BTN_KEY_LONG, BTN_BOOT_SHORT, BTN_BOOT_LONG, BTN_PREV, BTN_BACK };
 
 // tones of the buttons [Hz]
 #define TONE_KEY 1200   // key tones: lower and softer than the anchor alarm (2600/1900 Hz)
@@ -98,6 +98,7 @@ private:
     bool menuActive = false;
     int menuKey = -1;
     unsigned long menuTouched = 0;
+    unsigned long lastKeyTime = 0;    // last key press, for hiding the key labels
 
     bool selectable(int key) const;
     int nextSelectable(int from) const;

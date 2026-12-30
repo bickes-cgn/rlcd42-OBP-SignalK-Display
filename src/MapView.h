@@ -14,8 +14,8 @@
 
 namespace MapView {
 
-static const int W = 480, H = 340, BPR = W / 8; // image size from the server
-static const int MARGIN = 40;                   // (W - 400) / 2, (H - 260) / 2
+static const int W = 480, H = 360, BPR = W / 8; // image size from the server
+static const int MARGIN = 40;                   // (W - 400) / 2, (H - 300) / 2 is 30
 static const int RELOAD = 25;                   // pixels the boat may move before a new image is loaded
 
 // server: e.g. "http://norbert-walter.dnshome.de" or "http://192.168.1.10:8080"
@@ -26,7 +26,7 @@ bool running();
 // the page asks for a map around lat/lon at zoom; the task loads only while this is asked for
 void want(double lat, double lon, int zoom);
 
-// draws the map so that lat/lon lies in the middle of the area x0/y0/w/h (w <= 400, h <= 260);
+// draws the map so that lat/lon lies in the middle of the area x0/y0/w/h (w <= 400, h <= 300);
 // false if no image for this zoom is there yet
 bool draw(int16_t x0, int16_t y0, int16_t w, int16_t h, double lat, double lon, int zoom, uint16_t color);
 

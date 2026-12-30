@@ -1,15 +1,15 @@
-// The two user buttons of the board (KEY and BOOT). A small task samples them
+// The keys of the board (two on the RLCD board, five on the OBP40). A small task samples them
 // every 10 ms so that no press is lost while a page is being drawn.
 #pragma once
 #include <Arduino.h>
+#include <vector>
 #include "Board.h"
 #include "PageManager.h"
 
 class Buttons {
 public:
     void begin() {
-        pinMode(BTN_KEY_PIN, INPUT_PULLUP);
-        pinMode(BTN_BOOT_PIN, INPUT_PULLUP);
+        for (const State &s : keys()) pinMode(s.pin, INPUT_PULLUP);
         queue = xQueueCreate(10, sizeof(int));
         xTaskCreate(taskFunction, "buttons", 3072, this, 3, NULL);
     }
@@ -54,16 +54,27 @@ private:
             if (!s.longSent && now - s.since >= DEBOUNCE_MS) send(s.shortEvent);
         }
     }
+    static std::vector<State> keys() {
+#ifdef HW_OBP40
+        return {{BTN_MENU_PIN, BTN_BOOT_SHORT, BTN_KEY_LONG, false, false, 0},  // next item / system page
+                {BTN_EXIT_PIN, BTN_BACK, BTN_BACK, false, false, 0},
+                {BTN_UP_PIN, BTN_PREV, BTN_PREV, false, false, 0},              // previous page
+                {BTN_DOWN_PIN, BTN_KEY_SHORT, BTN_KEY_SHORT, false, false, 0},  // next page
+                {BTN_OK_PIN, BTN_BOOT_LONG, BTN_BOOT_LONG, false, false, 0}};   // press the item
+#else
+        return {{BTN_KEY_PIN, BTN_KEY_SHORT, BTN_KEY_LONG, false, false, 0},
+                {BTN_BOOT_PIN, BTN_BOOT_SHORT, BTN_BOOT_LONG, false, false, 0}};
+#endif
+    }
     static void taskFunction(void *param) {
         Buttons *self = (Buttons *)param;
-        State key = {BTN_KEY_PIN, BTN_KEY_SHORT, BTN_KEY_LONG, false, false, 0};
-        State boot = {BTN_BOOT_PIN, BTN_BOOT_SHORT, BTN_BOOT_LONG, false, false, 0};
+        std::vector<State> states = keys();
         // a button that is held during start must be released first
-        while (digitalRead(BTN_KEY_PIN) == LOW || digitalRead(BTN_BOOT_PIN) == LOW) vTaskDelay(pdMS_TO_TICKS(20));
+        for (const State &s : states)
+            while (digitalRead(s.pin) == LOW) vTaskDelay(pdMS_TO_TICKS(20));
         while (true) {
             uint32_t now = millis();
-            self->poll(key, now);
-            self->poll(boot, now);
+            for (State &s : states) self->poll(s, now);
             vTaskDelay(pdMS_TO_TICKS(10));
         }
     }

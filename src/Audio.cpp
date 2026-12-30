@@ -1,3 +1,4 @@
+#include "LogBuffer.h"
 #include "Audio.h"
 #include "Board.h"
 
@@ -12,6 +13,48 @@ void tone(uint32_t frequency, uint32_t durationMs) {
     if (on) played.push_back({frequency, durationMs});
 }
 }
+#elif defined(HW_OBP40)
+
+// passive buzzer of the OBP40, driven by LEDC; the volume sets the duty cycle (50 % = full)
+namespace Audio {
+static const int CHANNEL = 2;
+static uint32_t duty = 0;
+static QueueHandle_t queue = nullptr;
+struct Request { uint32_t frequency, duration; };
+
+static void task(void *) {
+    Request r;
+    while (true) {
+        if (xQueueReceive(queue, &r, portMAX_DELAY) != pdTRUE) continue;
+        ledcSetup(CHANNEL, r.frequency, 8);
+        ledcWrite(CHANNEL, duty);
+        vTaskDelay(pdMS_TO_TICKS(r.duration));
+        ledcWrite(CHANNEL, 0);
+    }
+}
+
+bool begin(int volume) {
+    pinMode(BUZZER_PIN, OUTPUT);
+    digitalWrite(BUZZER_PIN, LOW);
+    if (volume <= 0) return false;
+    duty = max(1, min(volume, 100) * 128 / 100);
+    ledcSetup(CHANNEL, 2000, 8);
+    ledcAttachPin(BUZZER_PIN, CHANNEL);
+    ledcWrite(CHANNEL, 0);
+    queue = xQueueCreate(6, sizeof(Request));
+    xTaskCreate(task, "audio", 2048, nullptr, 2, nullptr);
+    return true;
+}
+
+bool available() { return queue != nullptr; }
+
+void tone(uint32_t frequency, uint32_t durationMs) {
+    if (!queue || frequency == 0 || durationMs == 0) return;
+    Request r = {frequency, min(durationMs, (uint32_t)5000)};
+    xQueueSend(queue, &r, 0);
+}
+} // namespace Audio
+
 #else
 
 #include <Wire.h>
@@ -185,11 +228,11 @@ bool begin(int volume) {
     if (volume <= 0) return false;
     if (volume > 100) volume = 100;
     if (!i2sInit()) {                    // MCLK must run before the codec is set up
-        Serial.println("audio: I2S not available");
+        logBook.println("audio: I2S not available");
         return false;
     }
     if (!codecInit(volume)) {
-        Serial.println("audio: ES8311 does not answer");
+        logBook.println("audio: ES8311 does not answer");
         return false;
     }
     queue = xQueueCreate(6, sizeof(Request));

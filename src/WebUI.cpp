@@ -1,3 +1,5 @@
+#include "LogBuffer.h"
+#include "Board.h"
 #include "WebUI.h"
 #include <WiFi.h>
 #include <WebServer.h>
@@ -10,6 +12,17 @@
 #include "BoardRtc.h"
 #include <time.h>
 #include "web_index.h"
+
+// the log page: reloads the text every 2 s, stays at the end unless scrolled up
+static const char LOG_HTML[] PROGMEM = R"LOG(<!doctype html><html lang="de"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Log</title>
+<style>body{font-family:system-ui,sans-serif;margin:12px}pre{font-size:13px;white-space:pre-wrap;word-break:break-word}</style>
+<a href="/">&larr; zur&uuml;ck</a> &middot; <a href="/api/log">als Text</a> <span id="s"></span><pre id="l">...</pre>
+<script>function load(){fetch("/api/log",{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
+var end=innerHeight+scrollY>=document.body.scrollHeight-40;document.getElementById("l").textContent=t;
+document.getElementById("s").textContent="";if(end)scrollTo(0,document.body.scrollHeight)})
+.catch(function(){document.getElementById("s").textContent=" (keine Verbindung)"}).finally(function(){setTimeout(load,2000)})}load()</script>
+</html>)LOG";
 
 namespace WebUI {
 
@@ -93,10 +106,12 @@ static void handleState() {
     sys["rtc"] = (long long)BoardRtc::read();
     sys["rtcCtrl"] = BoardRtc::control1();
     sys["skTime"] = (long long)pm->store.utcNow(millis());
+#ifndef HW_OBP40
     JsonObject light = doc["light"].to<JsonObject>();
     light["on"] = Light::on();
     light["level"] = Light::level();
     light["levels"] = Light::LEVELS;
+#endif
     if (Anchor::local().used || Anchor::signalk().used) {
         JsonObject a = doc["anchor"].to<JsonObject>();
         a["sounding"] = Anchor::sounding();
@@ -262,6 +277,8 @@ void begin(AppConfig &c, PageManager &p, SkClient &s, SaveFunction save) {
     });
     server.on("/api/softkey", HTTP_POST, []() { server.send(200, "text/plain", pm->sendSoftkey(server.arg("k").toInt())); });
     server.on("/screen.bmp", HTTP_GET, handleScreen);
+    server.on("/api/log", HTTP_GET, []() { server.send(200, "text/plain; charset=utf-8", logBook.text()); });
+    server.on("/log", HTTP_GET, []() { server.send_P(200, "text/html", LOG_HTML); });
     server.on("/api/beep", HTTP_POST, []() {
         buzzer(2500, 150);
         server.send(200, "text/plain", "ok");
@@ -285,11 +302,13 @@ void begin(AppConfig &c, PageManager &p, SkClient &s, SaveFunction save) {
     }, []() {
         HTTPUpload &upload = server.upload();
         if (upload.status == UPLOAD_FILE_START) {
-            if (!Update.begin(UPDATE_SIZE_UNKNOWN)) Update.printError(Serial);
+            logBook.println("firmware upload: " + upload.filename);
+            if (!Update.begin(UPDATE_SIZE_UNKNOWN)) Update.printError(logBook);
         } else if (upload.status == UPLOAD_FILE_WRITE) {
-            if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) Update.printError(Serial);
+            if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) Update.printError(logBook);
         } else if (upload.status == UPLOAD_FILE_END) {
-            if (!Update.end(true)) Update.printError(Serial);
+            if (!Update.end(true)) Update.printError(logBook);
+            else logBook.printf("firmware upload complete, %u bytes\n", (unsigned)upload.totalSize);
         }
     });
     server.onNotFound([]() { server.send(404, "text/plain", "not found"); });

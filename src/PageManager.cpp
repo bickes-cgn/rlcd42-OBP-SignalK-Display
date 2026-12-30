@@ -4,6 +4,7 @@
 #include "SelectValue.h"
 #include "Anchor.h"
 #include "NoGoZone.h"
+#include "Board.h"
 
 SystemInfo systemInfo;
 
@@ -50,7 +51,11 @@ static std::vector<PageDescription *> &allPages() {
         &registerPageKeelPosition, &registerPageRollPitch, &registerPageClock, &registerPageWeather,
         &registerPageBME280, &registerPageVoltage, &registerPageBattery, &registerPageBattery2,
         &registerPageSolar, &registerPageGenerator, &registerPagePowerHistory, &registerPageFluid, &registerPageSkyView,
-        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageTides, &registerPageForecast, &registerPageMap, &registerPageAnchorMap, &registerPageLight, &registerPageWhite};
+        &registerPageAnchorWatch, &registerPageAnchorSignalK, &registerPageTides, &registerPageForecast, &registerPageMap, &registerPageAnchorMap,
+#ifndef HW_OBP40
+        &registerPageLight, // the OBP40 has no display light
+#endif
+        &registerPageWhite};
     return list;
 }
 
@@ -449,11 +454,15 @@ void PageManager::draw() {
 
     PageStruct &ps = pages[pageNumber];
     bool header = ps.description && ps.description->header;
-    if (header) displayHeader(commonData, date, time, hdop);
+    // header and key labels hidden after "keyHide" seconds without a key, until the next one
+    unsigned long hide = (unsigned long)cfg.setting("keyHide").toInt() * 1000UL;
+    commonData.barsHidden = header && hide > 0 && millis() - lastKeyTime >= hide;
+    commonData.quiet = commonData.barsHidden && millis() - lastKeyTime >= 2 * hide;
+    if (header && !commonData.barsHidden) displayHeader(commonData, date, time, hdop);
     activatePage();
     addPageKeys();
     if (menuActive && menuKey >= 0) commonData.keydata[menuKey].selected = true;
-    if (header) displayFooter(commonData);
+    if (header && !commonData.barsHidden) displayFooter(commonData);
     int ret = ps.page->displayPage(ps.parameters);
     // dead zone on the wind pages, drawn over the unchanged OBP60 page
     if (isWindPage()) NoGoZone::draw(ps.parameters.pageName, cfg.setting("noGoAngle").toFloat(), commonData.fgcolor);
@@ -568,6 +577,7 @@ String PageManager::sendSoftkey(int key) {
         forceDraw = true;
         return "start screen closed";
     }
+    lastKeyTime = millis();
     if (key < 1 || key > 6 || systemPage) return "ignored";
     handleKeyCode(key);
     forceDraw = true;
@@ -583,6 +593,7 @@ String PageManager::sendSoftkey(int key) {
 //   BOOT long : press the selected menu item
 // The selection is cleared after 10 s without a button press.
 void PageManager::button(ButtonEvent ev) {
+    lastKeyTime = millis();
     if (startHold && !Anchor::sounding()) {
         // any key takes the start screen away and does nothing else
         startHold = false;
@@ -601,10 +612,17 @@ void PageManager::button(ButtonEvent ev) {
     forceDraw = true;
     keypressed = true;
     // open menu of the page SelectValue: the buttons move in its list, KEY does not change the page
+    #ifdef HW_OBP40
+    // the wheel moves in the list, Exit goes one level back
+    int listKey = ev == BTN_PREV ? SelectValue::KEY_UP : ev == BTN_BOOT_LONG ? SelectValue::KEY_OK
+                  : ev == BTN_BACK ? SelectValue::KEY_BACK : SelectValue::KEY_DOWN;
+#else
+    int listKey = ev == BTN_BOOT_SHORT ? SelectValue::KEY_DOWN : ev == BTN_BOOT_LONG ? SelectValue::KEY_OK : SelectValue::KEY_BACK;
+#endif
     if (SelectValue::menuOpen() && !systemPage && ev != BTN_KEY_LONG) {
         if (keyBeep) buzzer(ev == BTN_BOOT_LONG ? TONE_PRESS : TONE_KEY, KEY_TONE_MS);
         menuActive = false;
-        handleKeyCode(ev == BTN_BOOT_SHORT ? SelectValue::KEY_DOWN : ev == BTN_BOOT_LONG ? SelectValue::KEY_OK : SelectValue::KEY_BACK);
+        handleKeyCode(listKey);
         return;
     }
     if (keyBeep) {
@@ -622,6 +640,13 @@ void PageManager::button(ButtonEvent ev) {
     case BTN_KEY_SHORT:
         menuActive = false;
         handleKeyCode(9);
+        break;
+    case BTN_PREV:
+        menuActive = false;
+        handleKeyCode(10);
+        break;
+    case BTN_BACK:
+        menuActive = false;   // clear the selection
         break;
     case BTN_KEY_LONG:
         showSystemPage(true);

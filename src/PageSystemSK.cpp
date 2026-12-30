@@ -3,6 +3,7 @@
 #include "Pagedata.h"
 #include "OBP60Extensions.h"
 #include "PageManager.h"
+#include "Board.h"
 
 class PageSystemSK : public Page {
     void line(int16_t y, const char *label, const String &text) {
@@ -28,7 +29,7 @@ public:
         getdisplay().setCursor(8, 48);
         getdisplay().print("System");
         getdisplay().setFont(&Ubuntu_Bold8pt8b);
-        drawTextRalign(392, 48, String("RLCD42 Signal K  v") + FW_VERSION);
+        drawTextRalign(392, 48, String(BOARD_NAME " Signal K  v") + FW_VERSION);
         getdisplay().drawLine(8, 56, 392, 56, commonData->fgcolor);
 
         int16_t y = 76;
@@ -78,9 +79,15 @@ public:
 
         getdisplay().drawLine(8, 238, 392, 238, commonData->fgcolor);
         getdisplay().setCursor(8, 254);
+#ifdef HW_OBP40
+        getdisplay().print("Rad: Seite bl\xC4ttern  MENU lang: Systemseite");
+        getdisplay().setCursor(8, 272);
+        getdisplay().print("MENU: Men\xDC" "punkt  Rad dr\xDC" "cken: ausl\xD6" "sen");
+#else
         getdisplay().print("Rechts: n\xC4" "chste Seite  lang: Systemseite");
         getdisplay().setCursor(8, 272);
         getdisplay().print("Links: Men\xDC" "punkt  lang: ausl\xD6" "sen");
+#endif
         return PAGE_UPDATE;
     }
 };
