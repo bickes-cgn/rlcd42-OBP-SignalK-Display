@@ -1,6 +1,6 @@
 # Signal-K-Display auf dem OBP40 – Anleitung
 
-Für das OBP40 V1 (Elecrow CrowPanel 4.2: ESP32-S3-N8R8, E-Paper 400 × 300). Stand: Release 3 (`1b406b9`).
+Für das OBP40 V1 (Elecrow CrowPanel 4.2: ESP32-S3-N8R8, E-Paper 400 × 300). Stand: Release 4.
 Die allgemeine Bedienung (Seiten, Werte, Weboberfläche) steht in der [README](../README.md).
 
 **So sieht es aus** – lasst euch von meinem alten Display nicht abschrecken:
