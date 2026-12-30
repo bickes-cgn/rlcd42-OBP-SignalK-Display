@@ -50,7 +50,8 @@ Bitte das Standard-Passwort ändern.
 Menüpunkte: `ZOOM -`, `ZOOM +` (8 bis 17), `AIS` und `AUTO`. Die Karte kommt vom eingestellten Kartenserver;
 ohne Verbindung wird das zuletzt geladene Bild gezeigt.
 
-**Ohne Kartenserver:** Server auf `osm` stellen. Flüsse und Seen erscheinen dabei grau mit schwarzer Uferlinie, Straßen sind ausgeblendet
+**Ohne Kartenserver:** Das ist beim OBP40 die Voreinstellung (Server `osm`); wer schon gespeicherte
+Einstellungen hat, stellt den Server selbst auf `osm`. Flüsse und Seen erscheinen dabei grau mit schwarzer Uferlinie, Straßen sind ausgeblendet
 (Nummernschilder, Namen und Brückenränder können stehen bleiben).
  Das Gerät holt die Kacheln dann selbst bei OpenStreetMap
 und OpenSeaMap (nur Kartentyp 1), nennt sich dabei ehrlich, speichert bis zu 80 Kacheln und erneuert sie

@@ -117,7 +117,11 @@ static const DefaultSetting defaultSettings[] = {
     {"tidePlaces", "Helgoland;bsh:helgoland_binnenhafen|Borkum; bsh:borkum_fischerbalje|Knock; bsh:knock|Langeoog; bsh:langeoog|"
                    "Norderney; bsh:norderney_riffgat|Wangerooge Hafen; bsh:wangerooge_hafen|Vlissingen; rws:vlissingen"}, // page Tides, see Tides.h
     {"weatherPlaces", "Helgoland;54.18;7.89|Cuxhaven;53.87;8.72|Emden;53.35;7.19|Norderney;53.70;7.16"}, // page Forecast, see Weather.h
+#ifdef HW_OBP40
+    {"mapServer", "osm"},        // page Map: tiles straight from OpenStreetMap, see TileMap.h
+#else
     {"mapServer", "http://norbert-walter.dnshome.de"}, // page Map: Maps Converter server, see MapView.h
+#endif
     {"mapType", "1"},            // 1 OpenStreetMap + OpenSeaMap, 2..4 Google, 5 OpenTopoMap, 6 Esri, 9 FreeNauticalChart
     {"mapDither", "1"},          // 1 threshold, 2 Floyd-Steinberg, 3 ordered, 4 Atkinson
     {"powerMode", "Max Power"},
